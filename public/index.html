@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MyIUSI</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --iusi-blue: #1E468C;
+      --iusi-blue-light: #2E64C8;
+      --iusi-glow: rgba(46, 100, 200, 0.38);
+      --bg-deep: #070D1A;
+      --bg-warm: #0E172B;
+      --amber-warm: rgba(245, 158, 11, 0.14);
+      --emerald: #10B981;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --glass: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Phone frame wrapper for desktop preview, full screen on mobile */
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 430px;
+      margin: 0 auto;
+      background: radial-gradient(circle at 85% 12%, var(--amber-warm), transparent 45%),
+                  radial-gradient(circle at 15% 80%, rgba(30, 70, 140, 0.28), transparent 55%),
+                  linear-gradient(180deg, #091224 0%, #070D1A 100%);
+      overflow: hidden;
+    }
+
+    @media (min-width: 500px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #03060D;
+      }
+      .app-shell {
+        height: min(92vh, 860px);
+        border-radius: 38px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.75), 0 0 60px rgba(30, 70, 140, 0.2);
+      }
+    }
+
+    /* Ambient breathing blobs */
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(55px);
+      pointer-events: none;
+      z-index: 0;
+      animation: orbFloat 9s ease-in-out infinite alternate;
+    }
+    .ambient-orb.one {
+      width: 260px;
+      height: 260px;
+      top: -60px;
+      right: -50px;
+      background: rgba(245, 158, 11, 0.16);
+    }
+    .ambient-orb.two {
+      width: 300px;
+      height: 300px;
+      bottom: 80px;
+      left: -90px;
+      background: rgba(30, 70, 140, 0.34);
+      animation-delay: -4s;
+    }
+    @keyframes orbFloat {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(16px, 22px) scale(1.08); }
+    }
+
+    /* Beta Preview Bar (for testing onboarding vs daily) */
+    .beta-dev-bar {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      z-index: 90;
+      display: flex;
+      gap: 6px;
+    }
+    .dev-pill {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #CBD5E1;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .dev-pill:hover {
+      background: rgba(30, 70, 140, 0.7);
+      color: #fff;
+    }
+
+    /* Screens */
+    .screen {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* =====================================================
+       1. BLUEPRINT CARD ASSEMBLY LOADING (FIRST ENTRY)
+    ===================================================== */
+    #screen-blueprint {
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 45%, rgba(30, 70, 140, 0.22), transparent 65%);
+    }
+    .blueprint-stage {
+      position: relative;
+      width: 310px;
+      height: 196px;
+    }
+    .blueprint-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .bp-path {
+      fill: none;
+      stroke: rgba(96, 165, 250, 0.85);
+      stroke-width: 1.6;
+      stroke-dasharray: 900;
+      stroke-dashoffset: 900;
+      animation: bpDraw 1.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    .bp-inner {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.35);
+      stroke-width: 1.2;
+      stroke-dasharray: 400;
+      stroke-dashoffset: 400;
+      animation: bpDraw 0.9s 0.25s ease forwards;
+    }
+    @keyframes bpDraw {
+      to { stroke-dashoffset: 0; }
+    }
+    .scan-beam {
+      position: absolute;
+      left: -8px;
+      right: -8px;
+      height: 3px;
+      top: 0;
+      background: linear-gradient(90deg, transparent, #60A5FA, #93C5FD, #60A5FA, transparent);
+      box-shadow: 0 0 18px 4px rgba(96, 165, 250, 0.65);
+      border-radius: 999px;
+      opacity: 0;
+      animation: scanSweep 1.15s 0.55s ease-in-out forwards;
+    }
+    @keyframes scanSweep {
+      0% { top: 4%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { top: 96%; opacity: 0; }
+    }
+    .bp-label {
+      margin-top: 26px;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+      color: #93C5FD;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      animation: fadeUp 0.5s 0.15s forwards;
+    }
+    .bp-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #60A5FA;
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =====================================================
+       2. DAILY LOADING (IUSI LOGO SVG PATH DRAW)
+    ===================================================== */
+    #screen-daily-load {
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 44%, rgba(56, 189, 248, 0.22) 0%, rgba(30, 70, 140, 0.34) 28%, rgba(7, 13, 26, 0.94) 72%),
+        repeating-linear-gradient(90deg, rgba(147, 197, 253, 0.03) 0px, rgba(147, 197, 253, 0.03) 1px, transparent 1px, transparent 42px),
+        repeating-linear-gradient(0deg, rgba(147, 197, 253, 0.03) 0px, rgba(147, 197, 253, 0.03) 1px, transparent 1px, transparent 42px),
+        linear-gradient(160deg, #071226 0%, #0E224A 50%, #060C1A 100%);
+    }
+    .daily-logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .logo-draw-svg {
+      width: 96px;
+      height: 112px;
+      filter: drop-shadow(0 0 22px rgba(46, 100, 200, 0.45));
+    }
+    .logo-draw-path {
+      fill: none;
+      stroke: #FFFFFF;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 600;
+      stroke-dashoffset: 600;
+      animation: bpDraw 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    .daily-logo-badge {
+      width: 108px;
+      height: 108px;
+      border-radius: 26px;
+      background: #FFFFFF;
+      padding: 10px;
+      box-shadow: 0 0 38px rgba(46, 100, 200, 0.55), 0 12px 28px rgba(0, 0, 0, 0.5);
+      display: grid;
+      place-items: center;
+      animation: logoPopIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .daily-logo-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    @keyframes logoPopIn {
+      0% { opacity: 0; transform: scale(0.72); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .card-logo-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #FFFFFF;
+      padding: 3px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+    .card-logo-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .welcome-logo-img {
+      width: 112px;
+      height: 112px;
+      object-fit: contain;
+      border-radius: 24px;
+      transform: scale(0.82);
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 12px 28px rgba(30, 70, 140, 0.25));
+    }
+    .welcome-flash.show .welcome-logo-img { transform: scale(1); }
+
+    .daily-video-frame {
+      width: 240px;
+      height: 240px;
+      border-radius: 36px;
+      overflow: hidden;
+      border: 1.5px solid rgba(147, 197, 253, 0.42);
+      box-shadow:
+        0 0 0 8px rgba(30, 70, 140, 0.16),
+        0 0 70px rgba(59, 130, 246, 0.45),
+        0 24px 48px rgba(0, 0, 0, 0.65);
+      background: #0B162C;
+      position: relative;
+    }
+    .daily-video-frame video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .daily-skip-btn {
+      margin-top: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #94A3B8;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .daily-brand-text {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      letter-spacing: 2px;
+      color: #E2E8F0;
+      opacity: 0;
+      animation: fadeUp 0.45s 0.4s forwards;
+    }
+
+    /* =====================================================
+       3. UNIVERSITY ENTRANCE + 3D STUDENT CARD + TURNSTILE
+    ===================================================== */
+    #screen-entrance {
+      justify-content: space-between;
+      padding: 58px 20px 24px;
+      perspective: 1100px;
+    }
+
+    /* =====================================================
+       3D ARCHITECTURAL UNIVERSITY LOBBY & TURNSTILE DOORS
+    ===================================================== */
+    .campus-scene {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      z-index: 0;
+      perspective: 780px;
+      transform-style: preserve-3d;
+      transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1), filter 1s ease;
+    }
+    .campus-scene.zooming {
+      transform: scale(2.45) translateY(16px);
+    }
+
+    .lobby-backdrop {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 34%, rgba(56, 189, 248, 0.22), transparent 52%),
+        radial-gradient(circle at 50% 42%, rgba(245, 158, 11, 0.14), transparent 60%),
+        linear-gradient(180deg, #050B18 0%, #0C1A36 48%, #070E1D 100%);
+    }
+
+    /* Ceiling architectural light ribs */
+    .ceiling-ribs {
+      position: absolute;
+      top: 0;
+      left: 16%;
+      right: 16%;
+      height: 18%;
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(147, 197, 253, 0.14) 0px,
+        rgba(147, 197, 253, 0.14) 2px,
+        transparent 2px,
+        transparent 22px
+      );
+      transform: rotateX(-58deg);
+      transform-origin: top center;
+      opacity: 0.7;
+    }
+
+    /* 3D Angled Side Walls */
+    .side-wall {
+      position: absolute;
+      top: 4%;
+      bottom: 18%;
+      width: 110px;
+      background: linear-gradient(180deg, #0A152C 0%, #132852 55%, #081224 100%);
+      border: 1px solid rgba(147, 197, 253, 0.12);
+      z-index: 1;
+    }
+    .side-wall::after {
+      content: '';
+      position: absolute;
+      top: 12%;
+      bottom: 12%;
+      width: 3px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, transparent, rgba(96, 165, 250, 0.8), rgba(251, 191, 36, 0.45), transparent);
+      box-shadow: 0 0 14px rgba(96, 165, 250, 0.55);
+    }
+    .side-wall.left {
+      left: -24px;
+      transform-origin: left center;
+      transform: rotateY(54deg);
+    }
+    .side-wall.left::after { right: 18px; }
+    .side-wall.right {
+      right: -24px;
+      transform-origin: right center;
+      transform: rotateY(-54deg);
+    }
+    .side-wall.right::after { left: 18px; }
+
+    /* Reflective Marble Atrium Floor */
+    .marble-floor {
+      position: absolute;
+      left: -15%;
+      right: -15%;
+      bottom: -8%;
+      height: 44%;
+      background:
+        radial-gradient(ellipse at 50% 25%, rgba(59, 130, 246, 0.25), transparent 62%),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 48px),
+        linear-gradient(180deg, #0D1B38 0%, #060C18 100%);
+      transform-origin: bottom center;
+      transform: rotateX(68deg);
+      border-top: 1px solid rgba(147, 197, 253, 0.22);
+      z-index: 1;
+    }
+
+    /* Inner Atrium Feature Wall & Spotlight (behind doors) */
+    .atrium-wall {
+      position: absolute;
+      top: 12%;
+      left: 17%;
+      right: 17%;
+      bottom: 27%;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(251, 191, 36, 0.18), transparent 55%),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 8px, transparent 8px, transparent 18px),
+        linear-gradient(180deg, #0D1E40 0%, #09142B 100%);
+      border-radius: 10px 10px 0 0;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: filter 0.8s ease;
+    }
+    .hall-inner-logo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      opacity: 0.35;
+      transform: scale(0.84);
+      transition: opacity 0.9s ease, transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .campus-scene.doors-open .hall-inner-logo {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+    .hall-logo-glow {
+      width: 84px;
+      height: 96px;
+      filter: drop-shadow(0 0 30px rgba(96, 165, 250, 0.85));
+    }
+    .hall-uni-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      letter-spacing: 3.5px;
+      color: #F8FAFC;
+      text-transform: uppercase;
+    }
+
+    /* Realistic Double Sliding Glass Doors */
+    .door-frame {
+      position: absolute;
+      top: 10%;
+      left: 48px;
+      right: 48px;
+      bottom: 26%;
+      border-top: 4px solid #1E293B;
+      border-left: 3px solid #1E293B;
+      border-right: 3px solid #1E293B;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      z-index: 2;
+      display: flex;
+    }
+    .door-sensor-bar {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 56px;
+      height: 5px;
+      border-radius: 99px;
+      background: #3B82F6;
+      box-shadow: 0 0 12px #3B82F6;
+      z-index: 5;
+      transition: all 0.35s ease;
+    }
+    .campus-scene.doors-open .door-sensor-bar {
+      background: var(--emerald);
+      box-shadow: 0 0 18px var(--emerald);
+    }
+    .glass-door {
+      flex: 1;
+      height: 100%;
+      background:
+        linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, rgba(30, 70, 140, 0.22) 38%, rgba(15, 23, 42, 0.58) 65%, rgba(56, 189, 248, 0.12) 100%);
+      backdrop-filter: blur(5px);
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+    .glass-door::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.08) 35%, transparent 50%);
+    }
+    .glass-door::after {
+      content: '';
+      position: absolute;
+      top: 44%;
+      width: 5px;
+      height: 54px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, #E2E8F0, #64748B);
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+    }
+    .glass-door.left::after { right: 11px; }
+    .glass-door.right::after { left: 11px; }
+
+    .campus-scene.doors-open .glass-door.left {
+      transform: translateX(-103%);
+    }
+    .campus-scene.doors-open .glass-door.right {
+      transform: translateX(103%);
+    }
+
+    /* Dual-Pedestal Security Turnstile & Face ID Gate */
+    .turnstile-base {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 27%;
+      z-index: 3;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 22px 0;
+      pointer-events: none;
+    }
+    .turnstile-pillar {
+      width: 66px;
+      height: 112px;
+      border-radius: 14px 14px 0 0;
+      background: linear-gradient(90deg, #0F172A 0%, #1E293B 45%, #0B1324 100%);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.7);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 10px;
+    }
+    .ts-led-strip {
+      width: 40px;
+      height: 4px;
+      border-radius: 99px;
+      background: #3B82F6;
+      box-shadow: 0 0 12px #3B82F6;
+      transition: all 0.35s ease;
+    }
+    .turnstile-base.granted .ts-led-strip {
+      background: var(--emerald);
+      box-shadow: 0 0 16px var(--emerald);
+    }
+
+    /* Swinging Acrylic Turnstile Wings */
+    .ts-wings {
+      position: absolute;
+      bottom: 18px;
+      left: 86px;
+      right: 86px;
+      height: 76px;
+      display: flex;
+      gap: 4px;
+      perspective: 500px;
+    }
+    .ts-wing {
+      flex: 1;
+      height: 100%;
+      background: linear-gradient(180deg, rgba(96, 165, 250, 0.24), rgba(30, 70, 140, 0.14));
+      border: 1.5px solid rgba(147, 197, 253, 0.45);
+      border-radius: 8px;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+    }
+    .ts-wing.left { transform-origin: left center; }
+    .ts-wing.right { transform-origin: right center; }
+    .campus-scene.doors-open .ts-wing.left {
+      transform: rotateY(-78deg);
+      opacity: 0.35;
+    }
+    .campus-scene.doors-open .ts-wing.right {
+      transform: rotateY(78deg);
+      opacity: 0.35;
+    }
+
+    /* Horizontal metallic bridge linking turnstile pedestals */
+    .ts-bridge {
+      position: absolute;
+      bottom: 84px;
+      left: 84px;
+      right: 84px;
+      height: 12px;
+      background: linear-gradient(180deg, #273449 0%, #0F172A 100%);
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.6);
+      z-index: 3;
+    }
+
+    /* Center NFC / Card Scanner Module (aligned directly onto the real middle turnstile reader pad) */
+    .faceid-scanner {
+      position: absolute;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 14px;
+      min-width: 158px;
+      height: 40px;
+      border-radius: 999px;
+      background: rgba(10, 18, 36, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(96, 165, 250, 0.65);
+      box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.14), 0 10px 24px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.35s ease;
+      z-index: 4;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .faceid-scanner::before {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(96, 165, 250, 0.45);
+      animation: nfcPulse 2s ease-out infinite;
+      pointer-events: none;
+    }
+    @keyframes nfcPulse {
+      0% { transform: scale(0.96); opacity: 0.75; }
+      100% { transform: scale(1.16); opacity: 0; }
+    }
+    .faceid-scanner.scanning {
+      border-color: #60A5FA;
+      box-shadow: 0 0 28px rgba(96, 165, 250, 0.85);
+    }
+    .faceid-scanner.granted {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.24);
+      box-shadow: 0 0 34px rgba(16, 185, 129, 0.85);
+    }
+    .faceid-scanner.granted::before {
+      border-color: rgba(16, 185, 129, 0.7);
+    }
+    .scanner-ring {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1.5px solid rgba(96, 165, 250, 0.7);
+      background: rgba(30, 70, 140, 0.35);
+      display: grid;
+      place-items: center;
+      color: #93C5FD;
+      transition: all 0.3s;
+    }
+    .scanner-ring svg {
+      width: 14px;
+      height: 14px;
+    }
+    .faceid-scanner.granted .scanner-ring {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.2);
+    }
+    .scanner-text {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      color: #E2E8F0;
+      white-space: nowrap;
+    }
+    .faceid-scanner.granted .scanner-text {
+      color: #6EE7B7;
+    }
+
+    /* Entrance Header */
+    .entrance-top {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      transition: opacity 0.4s ease;
+    }
+    .entrance-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #93C5FD;
+    }
+    .entrance-title {
+      margin-top: 10px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+    }
+    .entrance-sub {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: #CBD5E1;
+    }
+
+    /* 3D Interactive Student Card */
+    .card-stage {
+      position: relative;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 18px 0 auto;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+    }
+    .card-stage.tapping-scanner {
+      transform: translateY(188px) scale(0.5) rotateX(34deg);
+    }
+    .card-stage.card-fade-away {
+      opacity: 0;
+      transform: translateY(188px) scale(0.42) rotateX(38deg);
+    }
+
+    .student-id-card {
+      position: relative;
+      width: 100%;
+      max-width: 332px;
+      border-radius: 24px;
+      padding: 18px;
+      background: linear-gradient(135deg, rgba(30, 70, 140, 0.92) 0%, rgba(15, 32, 68, 0.95) 60%, rgba(12, 22, 46, 0.98) 100%);
+      border: 1.5px solid rgba(147, 197, 253, 0.38);
+      box-shadow:
+        0 24px 50px rgba(0, 0, 0, 0.65),
+        0 0 36px rgba(30, 70, 140, 0.45),
+        inset 0 1px 1px rgba(255, 255, 255, 0.28);
+      transform-style: preserve-3d;
+      transition: transform 0.16s ease-out;
+      overflow: hidden;
+    }
+    /* Holographic sheen */
+    .student-id-card::before {
+      content: '';
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.13) 48%, transparent 60%);
+      transform: translateX(-30%);
+      pointer-events: none;
+      animation: sheenMove 5s ease-in-out infinite;
+    }
+    @keyframes sheenMove {
+      0%, 100% { transform: translateX(-35%); }
+      50% { transform: translateX(35%); }
+    }
+
+    .id-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .id-uni-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .id-uni-brand svg {
+      width: 30px;
+      height: 34px;
+    }
+    .id-uni-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #fff;
+    }
+    .id-uni-sub {
+      font-size: 9.5px;
+      color: #93C5FD;
+      letter-spacing: 0.4px;
+    }
+    .id-beta-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #FDE68A;
+    }
+
+    .id-card-body {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar-box {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      border-radius: 20px;
+      overflow: visible;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.2s;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+    }
+    .avatar-box:active { transform: scale(0.94); }
+    .avatar-svg-wrap {
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+    .avatar-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .av-opt svg {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      display: block;
+    }
+    .home-avatar-pill svg {
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
+      display: block;
+    }
+    .avatar-change-btn {
+      position: absolute;
+      bottom: -6px;
+      right: -6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #F59E0B;
+      color: #0F172A;
+      border: 2px solid #0F2044;
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .student-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .student-name {
+      font-size: 17px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .student-role {
+      margin-top: 2px;
+      font-size: 12px;
+      color: #BFDBFE;
+      font-weight: 500;
+    }
+    .student-chips {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(7, 13, 26, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #E2E8F0;
+    }
+
+    .id-card-footer {
+      margin-top: 15px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .id-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 11.5px;
+      letter-spacing: 1px;
+      color: #93C5FD;
+    }
+    .card-edit-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Avatar quick picker strip (hidden until edit/change button is clicked) */
+    .avatar-strip {
+      margin-top: 0;
+      display: flex;
+      gap: 8px;
+      padding: 0 12px;
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px) scale(0.96);
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .avatar-strip.open {
+      margin-top: 12px;
+      padding: 8px 12px;
+      max-height: 60px;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    .av-opt {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all 0.2s;
+    }
+    .av-opt.selected {
+      background: rgba(30, 70, 140, 0.7);
+      border-color: #60A5FA;
+      transform: scale(1.1);
+    }
+
+    /* Entrance Bottom Confirm CTA */
+    .entrance-actions {
+      position: relative;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: opacity 0.35s ease;
+    }
+    .btn-confirm {
+      width: 100%;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2563EB 0%, #1E468C 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(30, 70, 140, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s;
+    }
+    .btn-confirm:active { transform: scale(0.97); }
+
+    /* Welcome White/Soft Glow Overlay */
+    .welcome-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: radial-gradient(circle at 50% 45%, #FFFFFF 0%, #EFF6FF 65%, #DBEAFE 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.9s ease;
+    }
+    .welcome-flash.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .welcome-flash svg {
+      width: 72px;
+      height: 82px;
+      transform: scale(0.85);
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .welcome-flash.show svg { transform: scale(1); }
+    .welcome-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: #0F2044;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.6s 0.25s ease;
+    }
+    .welcome-flash.show .welcome-title {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .welcome-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1E468C;
+      opacity: 0;
+      transition: opacity 0.6s 0.4s ease;
+    }
+    .welcome-flash.show .welcome-name { opacity: 1; }
+
+    /* =====================================================
+       4. HOME SCREEN (WARM & FRIENDLY + SWIPEABLE CARDS + 02 GLASS DOCK)
+    ===================================================== */
+    #screen-home {
+      padding: 40px 18px 98px;
+      justify-content: space-between;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    #screen-home::-webkit-scrollbar { display: none; }
+
+    /* Top Greeting Header */
+    .home-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .home-user {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+    }
+    .home-avatar-pill {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(30, 70, 140, 0.7), rgba(245, 158, 11, 0.25));
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      display: grid;
+      place-items: center;
+      font-size: 25px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+    .home-greeting {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: #F8FAFC;
+    }
+    .home-sub {
+      margin-top: 2px;
+      font-size: 12px;
+      color: #94A3B8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .beta-pill-sm {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #FCD34D;
+    }
+    .home-id-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 14px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      color: #E2E8F0;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Middle Swipeable Card Stack */
+    .carousel-section {
+      margin-top: 18px;
+    }
+    .section-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #94A3B8;
+    }
+    .carousel-dots {
+      display: flex;
+      gap: 5px;
+    }
+    .c-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.22);
+      transition: all 0.3s;
+    }
+    .c-dot.active {
+      width: 18px;
+      background: #60A5FA;
+    }
+
+    .swipe-track {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 4px 2px 10px;
+      scrollbar-width: none;
+    }
+    .swipe-track::-webkit-scrollbar { display: none; }
+
+    .hero-card {
+      flex: 0 0 88%;
+      scroll-snap-align: start;
+      border-radius: 26px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 20px 42px rgba(0, 0, 0, 0.45);
+    }
+    .hero-card.primary {
+      background: linear-gradient(145deg, #2557B0 0%, #1E468C 55%, #132C5C 100%);
+      border: 1px solid rgba(147, 197, 253, 0.35);
+    }
+    .hero-card.warm {
+      background: linear-gradient(145deg, #1E293B 0%, #162442 60%, #1E3A5F 100%);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+    }
+    .hero-card.campus {
+      background:
+        linear-gradient(180deg, rgba(8, 18, 38, 0.62) 0%, rgba(7, 14, 28, 0.88) 100%),
+        url('assets/campus-night.jpg') center/cover no-repeat;
+      border: 1px solid rgba(56, 189, 248, 0.32);
+    }
+
+    .hc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hc-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(7, 13, 26, 0.4);
+      font-size: 11px;
+      font-weight: 700;
+      color: #E2E8F0;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34D399;
+      box-shadow: 0 0 8px #34D399;
+    }
+    .hc-time {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #BFDBFE;
+    }
+    .hc-title {
+      margin-top: 14px;
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: #fff;
+    }
+    .hc-desc {
+      margin-top: 5px;
+      font-size: 13px;
+      color: rgba(226, 232, 240, 0.85);
+    }
+    .hc-progress-wrap {
+      margin-top: 16px;
+    }
+    .hc-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #DBEAFE;
+      margin-bottom: 6px;
+    }
+    .hc-bar {
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+    .hc-bar-fill {
+      height: 100%;
+      width: 64%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #FBBF24, #FDE68A);
+    }
+
+    /* Friendly Quick Actions (No robotic hardware!) */
+    .quick-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+    }
+    .q-tile {
+      padding: 15px 14px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.2s ease;
+    }
+    .q-tile:active {
+      transform: scale(0.96);
+      background: rgba(255, 255, 255, 0.11);
+    }
+    .q-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      background: rgba(30, 70, 140, 0.45);
+      border: 1px solid rgba(147, 197, 253, 0.22);
+    }
+    .q-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #F8FAFC;
+    }
+    .q-sub {
+      font-size: 11.5px;
+      color: #94A3B8;
+    }
+
+    /* Warm Beta Feedback Strip */
+    .beta-note-bar {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 18px;
+      background: rgba(245, 158, 11, 0.09);
+      border: 1px solid rgba(245, 158, 11, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #FDE68A;
+      cursor: pointer;
+    }
+
+    /* =====================================================
+       02 GLASSMORPHISM BOTTOM NAVIGATION BAR
+    ===================================================== */
+    .glass-dock-wrap {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(20px);
+      transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-dock-wrap.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .glass-dock {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 8px 8px;
+      border-radius: 26px;
+      background: rgba(15, 25, 48, 0.62);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .dock-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 18px;
+      color: #94A3B8;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+    .dock-item .dock-ico {
+      font-size: 18px;
+      transition: transform 0.22s ease;
+    }
+    .dock-item.active {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .dock-item.active .dock-ico {
+      transform: translateY(-1px) scale(1.08);
+    }
+
+    /* Simple Edit Modal */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 80;
+      background: rgba(4, 8, 18, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      border-radius: 26px;
+      background: #111C35;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeUp 0.25s ease;
+    }
+    .modal-sheet h3 { font-size: 16px; font-weight: 700; }
+    .field-label { font-size: 11.5px; color: #94A3B8; margin-bottom: 4px; display: block; }
+    .field-input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(7, 13, 26, 0.65);
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    .modal-btns { display: flex; gap: 10px; margin-top: 4px; }
+    .btn-sec {
+      flex: 1;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: transparent;
+      color: #CBD5E1;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-pri {
+      flex: 1;
+      padding: 12px;
+      border-radius: 14px;
+      border: none;
+      background: var(--iusi-blue-light);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Toast feedback */
+    .toast {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 95;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      color: #E2E8F0;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <div class="ambient-orb one"></div>
+    <div class="ambient-orb two"></div>
+
+    <!-- Beta Prototype Switcher (for previewing both flows) -->
+    <div class="beta-dev-bar">
+      <button class="dev-pill" onclick="startFirstEntry()">1-marta kirish</button>
+      <button class="dev-pill" onclick="startDailyEntry()">Kundalik kirish</button>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- SCREEN 1: BLUEPRINT / SCAN LINE CARD ASSEMBLY (1st Entry) -->
+    <section class="screen" id="screen-blueprint">
+      <div class="blueprint-stage">
+        <svg class="blueprint-svg" viewBox="0 0 310 196">
+          <rect class="bp-path" x="4" y="4" width="302" height="188" rx="22" />
+          <rect class="bp-inner" x="20" y="20" width="32" height="32" rx="8" />
+          <line class="bp-inner" x1="62" y1="28" x2="170" y2="28" />
+          <line class="bp-inner" x1="62" y1="42" x2="130" y2="42" />
+          <rect class="bp-inner" x="20" y="70" width="68" height="68" rx="16" />
+          <line class="bp-inner" x1="102" y1="84" x2="256" y2="84" />
+          <line class="bp-inner" x1="102" y1="104" x2="210" y2="104" />
+          <rect class="bp-inner" x="102" y="118" width="68" height="20" rx="6" />
+          <rect class="bp-inner" x="178" y="118" width="68" height="20" rx="6" />
+          <line class="bp-inner" x1="20" y1="162" x2="290" y2="162" />
+        </svg>
+        <div class="scan-beam"></div>
+      </div>
+      <div class="bp-label">
+        <span class="bp-dot"></span>
+        <span>Talaba kartangiz yig‘ilmoqda...</span>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: DAILY LOADING (FAST IUSI LOGO DRAW VIDEO) -->
+    <section class="screen" id="screen-daily-load">
+      <div class="daily-logo-wrap">
+        <div class="daily-video-frame">
+          <video id="dailyIntroVideo" src="assets/daily-intro.mp4" muted playsinline preload="auto"></video>
+        </div>
+        <div class="daily-brand-text" style="letter-spacing: 1.5px;">My • IUSI</div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: UNIVERSITY ENTRANCE + 3D CARD + TURNSTILE -->
+    <section class="screen" id="screen-entrance">
+      <!-- 3D Architectural University Entrance Scene -->
+      <div class="campus-scene" id="campusScene">
+        <div class="lobby-backdrop"></div>
+        <div class="ceiling-ribs"></div>
+        <div class="side-wall left"></div>
+        <div class="side-wall right"></div>
+        <div class="marble-floor"></div>
+
+        <!-- Inner Atrium Feature Wall + IUSI Logo -->
+        <div class="atrium-wall">
+          <div class="hall-inner-logo">
+            <img src="assets/iusi-logo.jpg" alt="IUSI Logo" style="width:76px;height:76px;object-fit:contain;border-radius:18px;background:#fff;padding:6px;box-shadow:0 0 32px rgba(96,165,250,0.75);" />
+            <div class="hall-uni-name">IUSI CAMPUS</div>
+          </div>
+        </div>
+
+        <!-- Double Sliding Glass Doors -->
+        <div class="door-frame">
+          <div class="door-sensor-bar"></div>
+          <div class="glass-door left"></div>
+          <div class="glass-door right"></div>
+        </div>
+
+        <!-- Dual-Pedestal Turnstile & NFC Card Gate -->
+        <div class="turnstile-base" id="turnstileBase">
+          <div class="turnstile-pillar"><div class="ts-led-strip"></div></div>
+          <div class="ts-wings">
+            <div class="ts-wing left"></div>
+            <div class="ts-wing right"></div>
+          </div>
+          <div class="ts-bridge"></div>
+          <div class="faceid-scanner" id="faceIdScanner" onclick="triggerDoorSequence()">
+            <div class="scanner-ring" id="scannerIcon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16a8 8 0 0 1 0-8"/><path d="M9.5 14a4.5 4.5 0 0 1 0-4"/><path d="M14.5 10a4.5 4.5 0 0 1 0 4"/><path d="M18 8a8 8 0 0 1 0 8"/></svg>
+            </div>
+            <div class="scanner-text" id="scannerText">KARTANI TEKKIZING</div>
+          </div>
+          <div class="turnstile-pillar"><div class="ts-led-strip"></div></div>
+        </div>
+      </div>
+
+      <!-- Top Header -->
+      <div class="entrance-top" id="entranceTop">
+        <div class="entrance-badge">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+          <span>IUSI KIRISH DARVOZASI</span>
+        </div>
+        <div class="entrance-title">Talaba guvohnomangiz</div>
+        <div class="entrance-sub">Avatarni tanlang va kirishni tasdiqlang</div>
+      </div>
+
+      <!-- 3D Student Card -->
+      <div class="card-stage" id="cardStage">
+        <div class="student-id-card" id="studentCard">
+          <div class="id-card-top">
+            <div class="id-uni-brand">
+              <div class="card-logo-badge">
+                <img src="assets/iusi-logo.jpg" alt="IUSI Logo" />
+              </div>
+              <div>
+                <div class="id-uni-title">IUSI UNIVERSITY</div>
+                <div class="id-uni-sub">Student ID Card</div>
+              </div>
+            </div>
+            <span class="id-beta-tag">STUDENT PASS</span>
+          </div>
+
+          <div class="id-card-body">
+            <div class="avatar-box" onclick="cycleAvatar()">
+              <div class="avatar-svg-wrap" id="cardAvatar"></div>
+              <span class="avatar-change-btn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+              </span>
+            </div>
+            <div class="student-meta">
+              <div class="student-name" id="cardName">Azizbek Karimov</div>
+              <div class="student-role" id="cardMajor">Axborot xavfsizligi</div>
+              <div class="student-chips">
+                <span class="chip" id="cardCourse">3-kurs</span>
+                <span class="chip" id="cardGroup">26-04</span>
+                <span class="chip" id="cardShift">Kunduzgi</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="id-card-footer">
+            <span class="id-num">ID • 2604-819</span>
+            <button class="card-edit-btn" onclick="openEditModal()" style="display:inline-flex;align-items:center;gap:5px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <span>Tahrirlash</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Stylized Vector Avatar Picker Strip -->
+        <div class="avatar-strip" id="avatarStrip"></div>
+      </div>
+
+      <!-- Confirm Button -->
+      <div class="entrance-actions" id="entranceActions">
+        <button class="btn-confirm" onclick="triggerDoorSequence()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          <span>Tasdiqlash va kirish</span>
+        </button>
+      </div>
+
+      <!-- Welcome White/Soft Glow Transition -->
+      <div class="welcome-flash" id="welcomeFlash">
+        <img class="welcome-logo-img" src="assets/iusi-logo.jpg" alt="IUSI Logo" />
+        <div class="welcome-title">Xush kelibsiz!</div>
+        <div class="welcome-name" id="welcomeName">Azizbek Karimov • 26-04</div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: HOME SCREEN (WARM & FRIENDLY + SWIPEABLE CARDS + 02 GLASS DOCK) -->
+    <section class="screen" id="screen-home">
+      <div>
+        <!-- Top Friendly Greeting -->
+        <div class="home-header">
+          <div class="home-user" onclick="startFirstEntry()">
+            <div class="home-avatar-pill" id="homeAvatar">🧑‍💻</div>
+            <div>
+              <div class="home-greeting" id="homeGreeting">Salom, Azizbek! 👋</div>
+              <div class="home-sub">
+                <span id="homeGroupSub">26-04 • 3-kurs</span>
+              </div>
+            </div>
+          </div>
+          <button class="home-id-btn" onclick="startFirstEntry()">
+            <span>🪪 ID karta</span>
+          </button>
+        </div>
+
+        <!-- Middle Swipeable Card Stack (User's Favorite Part!) -->
+        <div class="carousel-section">
+          <div class="section-row">
+            <span class="section-label">Bugungi puls</span>
+            <div class="carousel-dots" id="carouselDots">
+              <span class="c-dot active"></span>
+              <span class="c-dot"></span>
+              <span class="c-dot"></span>
+            </div>
+          </div>
+
+          <div class="swipe-track" id="swipeTrack" onscroll="updateDots()">
+            <!-- Card 1: Live Class -->
+            <div class="hero-card primary">
+              <div class="hc-top">
+                <span class="hc-live-pill"><span class="live-dot"></span> Hozirgi dars</span>
+                <span class="hc-time">10:30 – 11:50</span>
+              </div>
+              <div>
+                <div class="hc-title">Kiberxavfsizlik asoslari</div>
+                <div class="hc-desc">304-auditoriya • Dots. R. Alimov</div>
+              </div>
+              <div class="hc-progress-wrap">
+                <div class="hc-progress-meta">
+                  <span>Tugashiga 28 daqiqa</span>
+                  <span>64%</span>
+                </div>
+                <div class="hc-bar"><div class="hc-bar-fill"></div></div>
+              </div>
+            </div>
+
+            <!-- Card 2: Next Class -->
+            <div class="hero-card warm">
+              <div class="hc-top">
+                <span class="hc-live-pill">⏭️ Keyingi dars</span>
+                <span class="hc-time">12:00 – 13:20</span>
+              </div>
+              <div>
+                <div class="hc-title">Tarmoq protokollari</div>
+                <div class="hc-desc">212-auditoriya • 10 daqiqa tanaffus</div>
+              </div>
+              <div class="hc-progress-wrap">
+                <div class="hc-progress-meta">
+                  <span>Bugun jami 4 ta dars</span>
+                  <span>☀️ Kunduzgi</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 3: Campus & Session -->
+            <div class="hero-card campus">
+              <div class="hc-top">
+                <span class="hc-live-pill">🏛️ IUSI Hayoti</span>
+                <span class="hc-time">iusi.uz</span>
+              </div>
+              <div>
+                <div class="hc-title">Qishki sessiya yaqinlashmoqda</div>
+                <div class="hc-desc">Elektron kutubxona va HEMIS doim qo‘lingizda</div>
+              </div>
+              <div class="hc-progress-wrap">
+                <div class="hc-progress-meta">
+                  <span>TashGRES 26A • Wi-Fi faol</span>
+                  <span>✨ Omad!</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-grid">
+          <div class="q-tile" onclick="showToast('📅 Dars jadvali (tez orada ulanadi)')">
+            <div class="q-icon">📅</div>
+            <div class="q-title">Dars jadvali</div>
+            <div class="q-sub">Bugun 4 ta dars</div>
+          </div>
+          <div class="q-tile" onclick="showToast('🚪 Bo‘sh xonalar (tez orada ulanadi)')">
+            <div class="q-icon">🚪</div>
+            <div class="q-title">Bo‘sh xonalar</div>
+            <div class="q-sub">12 ta auditoriya bo‘sh</div>
+          </div>
+          <div class="q-tile" onclick="showToast('⏱️ Fokus taymer (tez orada ulanadi)')">
+            <div class="q-icon">⏱️</div>
+            <div class="q-title">Fokus studiya</div>
+            <div class="q-sub">25 daq tayyorgarlik</div>
+          </div>
+          <div class="q-tile" onclick="showToast('📚 HEMIS & Kutubxona (iusi.uz)')">
+            <div class="q-icon">📚</div>
+            <div class="q-title">HEMIS & Kitoblar</div>
+            <div class="q-sub">iusi.uz portali</div>
+          </div>
+        </div>
+
+        <!-- Feedback Strip -->
+        <div class="beta-note-bar" onclick="showToast('💡 Fikr-mulohaza oynasi tez orada!')">
+          <span>💡 Fikr yoki taklifingiz bormi? Bizga yozing</span>
+          <span>→</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 GLASSMORPHISM BOTTOM NAVIGATION DOCK -->
+    <div class="glass-dock-wrap" id="glassDock">
+      <nav class="glass-dock">
+        <div class="dock-item active" onclick="selectTab(this, 'Asosiy')">
+          <span class="dock-ico">🏠</span>
+          <span>Asosiy</span>
+        </div>
+        <div class="dock-item" onclick="selectTab(this, 'Jadval')">
+          <span class="dock-ico">📅</span>
+          <span>Jadval</span>
+        </div>
+        <div class="dock-item" onclick="selectTab(this, 'Xonalar')">
+          <span class="dock-ico">🚪</span>
+          <span>Xonalar</span>
+        </div>
+        <div class="dock-item" onclick="selectTab(this, 'Fokus')">
+          <span class="dock-ico">⏱️</span>
+          <span>Fokus</span>
+        </div>
+        <div class="dock-item" onclick="selectTab(this, 'Profil')">
+          <span class="dock-ico">👤</span>
+          <span>Profil</span>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Edit Student Info Modal -->
+    <div class="modal-backdrop" id="editModal">
+      <div class="modal-sheet">
+        <h3>✏️ Ma’lumotlarni tahrirlash</h3>
+        <div>
+          <label class="field-label">Ism-familiya</label>
+          <input class="field-input" id="inputName" value="Azizbek Karimov" />
+        </div>
+        <div>
+          <label class="field-label">Kurs</label>
+          <input class="field-input" id="inputCourse" value="3-kurs" />
+        </div>
+        <div>
+          <label class="field-label">Guruh</label>
+          <input class="field-input" id="inputGroup" value="26-04" />
+        </div>
+        <div class="modal-btns">
+          <button class="btn-sec" onclick="closeEditModal()">Bekor qilish</button>
+          <button class="btn-pri" onclick="saveEditModal()">Saqlash</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const NFC_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16a8 8 0 0 1 0-8"/><path d="M9.5 14a4.5 4.5 0 0 1 0-4"/><path d="M14.5 10a4.5 4.5 0 0 1 0 4"/><path d="M18 8a8 8 0 0 1 0 8"/></svg>`;
+    const CHECK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+
+    const avatarSVGs = [
+      // 0: Cyber / IT Student
+      `<svg viewBox="0 0 80 80"><defs><linearGradient id="av0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563EB"/><stop offset="1" stop-color="#0EA5E9"/></linearGradient></defs><rect width="80" height="80" fill="url(#av0)"/><circle cx="40" cy="74" r="26" fill="#0F172A"/><circle cx="40" cy="34" r="15" fill="#FDE68A"/><path d="M25 32 Q40 16 55 32 L54 25 Q40 12 26 25 Z" fill="#1E293B"/><rect x="29" y="30" width="9" height="6" rx="2" fill="#0F172A"/><rect x="42" y="30" width="9" height="6" rx="2" fill="#0F172A"/><line x1="38" y1="33" x2="42" y2="33" stroke="#0F172A" stroke-width="2"/><path d="M35 41 Q40 45 45 41" fill="none" stroke="#92400E" stroke-width="2" stroke-linecap="round"/><rect x="26" y="54" width="28" height="16" rx="3" fill="#CBD5E1"/></svg>`,
+      // 1: Scholar / Honors Student
+      `<svg viewBox="0 0 80 80"><defs><linearGradient id="av1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><rect width="80" height="80" fill="url(#av1)"/><circle cx="40" cy="74" r="26" fill="#1E1B4B"/><circle cx="40" cy="35" r="14.5" fill="#FCD34D"/><path d="M24 38 Q24 19 40 19 Q56 19 56 38 L53 33 Q40 24 27 33 Z" fill="#312E81"/><polygon points="40,12 58,20 40,27 22,20" fill="#0F172A"/><circle cx="35" cy="35" r="2" fill="#1E293B"/><circle cx="45" cy="35" r="2" fill="#1E293B"/><path d="M35 42 Q40 46 45 42" fill="none" stroke="#92400E" stroke-width="2" stroke-linecap="round"/></svg>`,
+      // 2: Creative / Audio
+      `<svg viewBox="0 0 80 80"><defs><linearGradient id="av2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EC4899"/><stop offset="1" stop-color="#F59E0B"/></linearGradient></defs><rect width="80" height="80" fill="url(#av2)"/><circle cx="40" cy="74" r="26" fill="#1F2937"/><circle cx="40" cy="36" r="14.5" fill="#FED7AA"/><path d="M24 33 A16 16 0 0 1 56 33" fill="none" stroke="#0F172A" stroke-width="5" stroke-linecap="round"/><rect x="20" y="30" width="7" height="14" rx="3.5" fill="#38BDF8"/><rect x="53" y="30" width="7" height="14" rx="3.5" fill="#38BDF8"/><circle cx="35" cy="36" r="2" fill="#1E293B"/><circle cx="45" cy="36" r="2" fill="#1E293B"/><path d="M35 43 Q40 47 45 43" fill="none" stroke="#9A3412" stroke-width="2" stroke-linecap="round"/></svg>`,
+      // 3: Law / Business
+      `<svg viewBox="0 0 80 80"><defs><linearGradient id="av3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F766E"/><stop offset="1" stop-color="#10B981"/></linearGradient></defs><rect width="80" height="80" fill="url(#av3)"/><circle cx="40" cy="74" r="26" fill="#0F172A"/><polygon points="36,52 44,52 40,68" fill="#F59E0B"/><circle cx="40" cy="34" r="14.5" fill="#FDE68A"/><path d="M26 30 Q30 16 52 20 Q56 26 54 32 Q42 23 26 30 Z" fill="#1E293B"/><circle cx="35" cy="34" r="2" fill="#1E293B"/><circle cx="45" cy="34" r="2" fill="#1E293B"/><path d="M35 41 Q40 44 45 41" fill="none" stroke="#92400E" stroke-width="2" stroke-linecap="round"/></svg>`,
+      // 4: Architecture / Design
+      `<svg viewBox="0 0 80 80"><defs><linearGradient id="av4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F59E0B"/><stop offset="1" stop-color="#EA580C"/></linearGradient></defs><rect width="80" height="80" fill="url(#av4)"/><circle cx="40" cy="74" r="26" fill="#1E293B"/><circle cx="40" cy="34" r="14.5" fill="#FDE68A"/><circle cx="34" cy="33" r="5" fill="none" stroke="#0F172A" stroke-width="2.2"/><circle cx="46" cy="33" r="5" fill="none" stroke="#0F172A" stroke-width="2.2"/><line x1="39" y1="33" x2="41" y2="33" stroke="#0F172A" stroke-width="2"/><path d="M36 42 Q40 45 44 42" fill="none" stroke="#92400E" stroke-width="2" stroke-linecap="round"/><path d="M26 26 Q40 16 54 26" fill="none" stroke="#451A03" stroke-width="6" stroke-linecap="round"/></svg>`,
+      // 5: AI / Space Innovator
+      `<svg viewBox="0 0 80 80"><defs><linearGradient id="av5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0284C7"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient></defs><rect width="80" height="80" fill="url(#av5)"/><circle cx="40" cy="74" r="26" fill="#E2E8F0"/><circle cx="40" cy="36" r="19" fill="#FFFFFF"/><rect x="26" y="28" width="28" height="16" rx="8" fill="#0F172A"/><circle cx="34" cy="36" r="2.8" fill="#38BDF8"/><circle cx="46" cy="36" r="2.8" fill="#38BDF8"/><circle cx="58" cy="20" r="3" fill="#FDE68A"/><circle cx="18" cy="24" r="2" fill="#93C5FD"/></svg>`
+    ];
+    let currentAvatarIdx = 0;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramGroup = urlParams.get('group') || '26-04';
+    const isEveParam = /^26K-/i.test(paramGroup);
+
+    const student = {
+      name: urlParams.get('name') || (tg?.initDataUnsafe?.user
+        ? [tg.initDataUnsafe.user.first_name, tg.initDataUnsafe.user.last_name].filter(Boolean).join(' ')
+        : 'Azizbek Karimov'),
+      course: urlParams.get('course') || '3-kurs',
+      group: paramGroup.split(' ')[0] || paramGroup,
+      major: paramGroup.includes(' ') ? paramGroup.split(' ').slice(1).join(' ') : 'Axborot xavfsizligi',
+      shift: isEveParam ? 'Kechki' : 'Kunduzgi'
+    };
+
+    function renderAvatars() {
+      const strip = document.getElementById('avatarStrip');
+      strip.innerHTML = avatarSVGs.map((svg, idx) =>
+        `<div class="av-opt ${idx === currentAvatarIdx ? 'selected' : ''}" onclick="selectAvatar(${idx})">${svg}</div>`
+      ).join('');
+      document.getElementById('cardAvatar').innerHTML = avatarSVGs[currentAvatarIdx];
+      document.getElementById('homeAvatar').innerHTML = avatarSVGs[currentAvatarIdx];
+    }
+
+    function haptic(type = 'light') {
+      try {
+        if (tg?.HapticFeedback) {
+          if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+          else tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (_) {}
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function syncStudentUI() {
+      const firstName = student.name.split(' ')[0] || student.name;
+      document.getElementById('cardName').textContent = student.name;
+      document.getElementById('cardCourse').textContent = student.course;
+      document.getElementById('cardGroup').textContent = student.group;
+      document.getElementById('cardMajor').textContent = student.major;
+      document.getElementById('cardShift').textContent = student.shift;
+      document.getElementById('welcomeName').textContent = `${student.name} • ${student.group}`;
+      document.getElementById('homeGreeting').textContent = `Salom, ${firstName}! 👋`;
+      document.getElementById('homeGroupSub').textContent = `${student.group} • ${student.course}`;
+    }
+
+    function resetEntranceScene() {
+      const scene = document.getElementById('campusScene');
+      const cardStage = document.getElementById('cardStage');
+      const scanner = document.getElementById('faceIdScanner');
+      const flash = document.getElementById('welcomeFlash');
+
+      scene.classList.remove('doors-open', 'zooming');
+      cardStage.classList.remove('tapping-scanner', 'card-fade-away');
+      scanner.classList.remove('scanning', 'granted');
+      document.getElementById('turnstileBase').classList.remove('granted');
+      document.getElementById('scannerIcon').innerHTML = NFC_SVG;
+      document.getElementById('scannerText').textContent = 'KARTANI TEKKIZING';
+      document.getElementById('entranceTop').style.opacity = '1';
+      document.getElementById('entranceActions').style.opacity = '1';
+      document.getElementById('avatarStrip').classList.remove('open');
+      flash.classList.remove('show');
+    }
+
+    // Flow 1: First-time Onboarding
+    let flowTimer = null;
+    function startFirstEntry() {
+      clearTimeout(flowTimer);
+      document.getElementById('glassDock').classList.remove('visible');
+      resetEntranceScene();
+
+      // Restart blueprint SVG animation
+      const bp = document.getElementById('screen-blueprint');
+      const clone = bp.cloneNode(true);
+      bp.parentNode.replaceChild(clone, bp);
+
+      showScreen('screen-blueprint');
+      flowTimer = setTimeout(() => {
+        showScreen('screen-entrance');
+      }, 2300);
+    }
+
+    // Flow 2: Daily Fast Entry (2s IUSI Logo Draw Video)
+    function finishDailyEntry() {
+      clearTimeout(flowTimer);
+      const vid = document.getElementById('dailyIntroVideo');
+      if (vid) vid.pause();
+      showScreen('screen-home');
+      document.getElementById('glassDock').classList.add('visible');
+    }
+
+    function startDailyEntry() {
+      clearTimeout(flowTimer);
+      document.getElementById('glassDock').classList.remove('visible');
+      showScreen('screen-daily-load');
+
+      const vid = document.getElementById('dailyIntroVideo');
+      if (vid) {
+        vid.currentTime = 0;
+        vid.onended = finishDailyEntry;
+        vid.play().catch(() => {});
+      }
+      flowTimer = setTimeout(finishDailyEntry, 2500);
+    }
+
+    // Door & Turnstile Cinematic Sequence
+    function triggerDoorSequence() {
+      haptic('medium');
+      const scene = document.getElementById('campusScene');
+      const cardStage = document.getElementById('cardStage');
+      const scanner = document.getElementById('faceIdScanner');
+      const flash = document.getElementById('welcomeFlash');
+
+      document.getElementById('entranceTop').style.opacity = '0';
+      document.getElementById('entranceActions').style.opacity = '0';
+      document.getElementById('avatarStrip').classList.remove('open');
+
+      // 1. Card taps Face ID / Turnstile scanner
+      cardStage.classList.add('tapping-scanner');
+      scanner.classList.add('scanning');
+      document.getElementById('scannerText').textContent = 'TEKSHIRILMOQDA...';
+
+      setTimeout(() => {
+        haptic('success');
+        scanner.classList.remove('scanning');
+        scanner.classList.add('granted');
+        document.getElementById('turnstileBase').classList.add('granted');
+        document.getElementById('scannerIcon').innerHTML = CHECK_SVG;
+        document.getElementById('scannerText').textContent = 'RUXSAT ETILDI';
+      }, 750);
+
+      // 2. Turnstile wings & sliding glass doors open smoothly
+      setTimeout(() => {
+        cardStage.classList.add('card-fade-away');
+        scene.classList.add('doors-open');
+      }, 1150);
+
+      // 3. Camera zooms forward into illuminated IUSI hall
+      setTimeout(() => {
+        scene.classList.add('zooming');
+      }, 1650);
+
+      // 4. Soft white/glow with IUSI logo + "Xush kelibsiz!"
+      setTimeout(() => {
+        flash.classList.add('show');
+      }, 2400);
+
+      // 5. Enter Home Screen + show 02 Glassmorphism Dock
+      setTimeout(() => {
+        showScreen('screen-home');
+        document.getElementById('glassDock').classList.add('visible');
+      }, 4000);
+    }
+
+    // Avatar selection (picker opens only when clicking the avatar/change button)
+    function selectAvatar(idx) {
+      haptic('light');
+      currentAvatarIdx = idx;
+      renderAvatars();
+      document.getElementById('avatarStrip').classList.remove('open');
+    }
+
+    function cycleAvatar() {
+      haptic('light');
+      document.getElementById('avatarStrip').classList.toggle('open');
+    }
+
+    // 3D Tilt on Student Card
+    const card = document.getElementById('studentCard');
+    const cardStage = document.getElementById('cardStage');
+    cardStage.addEventListener('pointermove', (e) => {
+      if (cardStage.classList.contains('tapping-scanner')) return;
+      const rect = card.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      card.style.transform = `rotateY(${x * 16}deg) rotateX(${-y * 14}deg)`;
+    });
+    cardStage.addEventListener('pointerleave', () => {
+      card.style.transform = 'rotateY(0deg) rotateX(0deg)';
+    });
+
+    // Edit Modal
+    function openEditModal() {
+      document.getElementById('inputName').value = student.name;
+      document.getElementById('inputCourse').value = student.course;
+      document.getElementById('inputGroup').value = student.group;
+      document.getElementById('editModal').classList.add('open');
+    }
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('open');
+    }
+    function saveEditModal() {
+      student.name = document.getElementById('inputName').value.trim() || student.name;
+      student.course = document.getElementById('inputCourse').value.trim() || student.course;
+      student.group = document.getElementById('inputGroup').value.trim() || student.group;
+      syncStudentUI();
+      closeEditModal();
+      haptic('success');
+    }
+
+    // Carousel Dots
+    function updateDots() {
+      const track = document.getElementById('swipeTrack');
+      const idx = Math.round(track.scrollLeft / (track.clientWidth * 0.85));
+      document.querySelectorAll('#carouselDots .c-dot').forEach((d, i) => {
+        d.classList.toggle('active', i === idx);
+      });
+    }
+
+    // Bottom 02 Glass Dock Tabs
+    function selectTab(el, name) {
+      haptic('light');
+      document.querySelectorAll('.dock-item').forEach((item) => item.classList.remove('active'));
+      el.classList.add('active');
+      if (name !== 'Asosiy') {
+        showToast(`${name} bo‘limi keyingi bosqichda ulanadi`);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // Init
+    renderAvatars();
+    syncStudentUI();
+    startFirstEntry();
+  </script>
+</body>
+</html>
