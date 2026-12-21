@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="uz">
 <head>
   <meta charset="UTF-8" />
@@ -348,236 +348,13 @@
     }
 
     /* =====================================================
-       3. CLEAN MINIMALIST ENTRANCE (MATCHING USER REFERENCE)
+       3. UNIVERSITY ENTRANCE + 3D STUDENT CARD + TURNSTILE
     ===================================================== */
     #screen-entrance {
-      justify-content: center;
-      align-items: center;
-      padding: 48px 22px 32px;
-      background:
-        radial-gradient(circle at 22% 38%, rgba(37, 99, 235, 0.34) 0%, transparent 48%),
-        radial-gradient(circle at 82% 62%, rgba(29, 78, 216, 0.28) 0%, transparent 48%),
-        radial-gradient(rgba(147, 197, 253, 0.16) 1.25px, transparent 1.25px),
-        #040A16;
-      background-size: auto, auto, 18px 18px, auto;
+      justify-content: space-between;
+      padding: 58px 20px 24px;
       perspective: 1100px;
     }
-    #screen-entrance .campus-scene {
-      display: none;
-    }
-    .clean-entrance-stack {
-      position: relative;
-      z-index: 12;
-      width: 100%;
-      max-width: 344px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
-    }
-    .clean-entrance-stack.confirming .student-id-card {
-      border-color: rgba(52, 211, 153, 0.85);
-      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35), 0 0 54px rgba(16, 185, 129, 0.45);
-      transform: scale(0.98) translateY(-4px);
-    }
-    .clean-entrance-stack.exiting {
-      opacity: 0;
-      transform: scale(0.94) translateY(-10px);
-    }
-
-    .student-id-card {
-      position: relative;
-      width: 100%;
-      border-radius: 26px;
-      padding: 22px 22px 20px;
-      background:
-        radial-gradient(circle at 15% 15%, rgba(96, 165, 250, 0.22), transparent 55%),
-        linear-gradient(155deg, rgba(24, 52, 108, 0.78) 0%, rgba(11, 24, 54, 0.88) 100%);
-      border: 1.5px solid rgba(147, 197, 253, 0.32);
-      box-shadow:
-        0 26px 60px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      transform-style: preserve-3d;
-      transition: transform 0.18s ease-out, border-color 0.35s ease, box-shadow 0.35s ease;
-      overflow: hidden;
-    }
-    .id-card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .id-uni-brand {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-    }
-    .ref-logo-mark {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-      object-fit: contain;
-      background: rgba(255, 255, 255, 0.94);
-      padding: 2px;
-    }
-    .id-uni-title {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 17px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      color: #FFFFFF;
-    }
-    .id-role-pill {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.8px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(191, 219, 254, 0.28);
-      color: #DBEAFE;
-    }
-    .id-card-body {
-      margin-top: 22px;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-    .avatar-box {
-      position: relative;
-      width: 78px;
-      height: 78px;
-      border-radius: 20px;
-      background: linear-gradient(135deg, #2563EB 0%, #4F46E5 100%);
-      border: 1.5px solid rgba(191, 219, 254, 0.45);
-      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.35);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      cursor: pointer;
-      transition: transform 0.2s;
-      overflow: hidden;
-    }
-    .avatar-box:active { transform: scale(0.95); }
-    .avatar-initials {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 28px;
-      font-weight: 700;
-      color: #FFFFFF;
-      letter-spacing: 0.5px;
-    }
-    .student-meta {
-      flex: 1;
-      min-width: 0;
-    }
-    .student-name {
-      font-size: 19px;
-      font-weight: 800;
-      color: #FFFFFF;
-      letter-spacing: -0.2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .student-role {
-      margin-top: 2px;
-      font-size: 13px;
-      color: #CBD5E1;
-      font-weight: 500;
-    }
-    .student-chips {
-      margin-top: 10px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .chip {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(191, 219, 254, 0.22);
-      color: #E2E8F0;
-    }
-    .id-card-footer {
-      margin-top: 22px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .id-num {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 13px;
-      letter-spacing: 0.8px;
-      color: #CBD5E1;
-    }
-    .ref-qr-outline {
-      width: 30px;
-      height: 30px;
-      color: rgba(241, 245, 249, 0.92);
-      cursor: pointer;
-    }
-
-    /* Confirm Button (clean solid vibrant blue) */
-    .btn-confirm {
-      width: 100%;
-      padding: 15px 20px;
-      border: none;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #2B6EF3 0%, #1D5BD8 100%);
-      color: #FFFFFF;
-      font-family: inherit;
-      font-size: 15.5px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 14px 32px rgba(37, 99, 235, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: transform 0.16s ease, filter 0.2s ease;
-    }
-    .btn-confirm:active { transform: scale(0.975); }
-
-    /* 6 Geometric Gradient Style Tiles below the button (matching reference) */
-    .geo-avatar-row {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 9px;
-      margin-top: 2px;
-    }
-    .geo-tile {
-      aspect-ratio: 1 / 1;
-      border-radius: 14px;
-      padding: 0;
-      border: 1.5px solid rgba(255, 255, 255, 0.16);
-      overflow: hidden;
-      cursor: pointer;
-      background: #0F1D3A;
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .geo-tile svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .geo-tile.selected {
-      border-color: #93C5FD;
-      transform: translateY(-2px) scale(1.06);
-      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.45);
-    }
-    .edit-hint-link {
-      align-self: center;
-      background: transparent;
-      border: none;
-      color: #64748B;
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: -6px;
-    }
-    .edit-hint-link:hover { color: #93C5FD; }
 
     /* =====================================================
        3D ARCHITECTURAL UNIVERSITY LOBBY & TURNSTILE DOORS
@@ -981,17 +758,362 @@
       color: #CBD5E1;
     }
 
+    /* 3D Interactive Student Card */
+    .card-stage {
+      position: relative;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: auto 0;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+    }
+    .card-stage.tapping-scanner {
+      transform: translateY(155px) scale(0.54) rotateX(32deg);
+    }
+    .card-stage.card-fade-away {
+      opacity: 0;
+      transform: translateY(155px) scale(0.45) rotateX(36deg);
+    }
+
+    /* Clean Frosted Royal-Blue Glass Card (reference style) */
+    .student-id-card {
+      position: relative;
+      width: 100%;
+      max-width: 336px;
+      border-radius: 24px;
+      padding: 20px 20px 18px;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(96, 165, 250, 0.24), transparent 55%),
+        linear-gradient(155deg, rgba(24, 52, 108, 0.84) 0%, rgba(11, 24, 54, 0.92) 100%);
+      border: 1.5px solid rgba(147, 197, 253, 0.34);
+      box-shadow:
+        0 26px 56px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transform-style: preserve-3d;
+      transition: transform 0.16s ease-out;
+      overflow: hidden;
+    }
+    .student-id-card::after {
+      content: none;
+    }
+    .ref-logo-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .id-role-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(191, 219, 254, 0.28);
+      color: #DBEAFE;
+    }
+    .avatar-initials {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: 0.5px;
+    }
+    .ref-qr-outline {
+      width: 26px;
+      height: 26px;
+      color: rgba(241, 245, 249, 0.92);
+      cursor: pointer;
+    }
+    /* Gold smart chip + NFC waves */
+    .card-chip-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .smart-chip {
+      width: 32px;
+      height: 23px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #FDE68A 0%, #D97706 52%, #FBBF24 100%);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+    .smart-chip::before {
+      content: '';
+      position: absolute;
+      inset: 4px 6px;
+      border: 1px solid rgba(120, 53, 15, 0.45);
+      border-radius: 2px;
+    }
+    .card-qr-mini {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 3px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .id-footer-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    /* Holographic sheen */
+    .student-id-card::before {
+      content: '';
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.13) 48%, transparent 60%);
+      transform: translateX(-30%);
+      pointer-events: none;
+      animation: sheenMove 5s ease-in-out infinite;
+    }
+    @keyframes sheenMove {
+      0%, 100% { transform: translateX(-35%); }
+      50% { transform: translateX(35%); }
+    }
+
+    .id-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .id-uni-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .id-uni-brand svg {
+      width: 30px;
+      height: 34px;
+    }
+    .id-uni-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #fff;
+    }
+    .id-uni-sub {
+      font-size: 9.5px;
+      color: #93C5FD;
+      letter-spacing: 0.4px;
+    }
+    .id-beta-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #FDE68A;
+    }
+
+    .id-card-body {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar-box {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      border-radius: 20px;
+      overflow: visible;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.2s;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+    }
+    .avatar-box:active { transform: scale(0.94); }
+    .avatar-svg-wrap {
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+    .avatar-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .av-opt svg {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      display: block;
+    }
     .home-avatar-pill svg {
       width: 100%;
       height: 100%;
       border-radius: 14px;
       display: block;
     }
-    .avatar-box svg {
-      width: 100%;
-      height: 100%;
-      display: block;
+    .avatar-change-btn {
+      position: absolute;
+      bottom: -6px;
+      right: -6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #F59E0B;
+      color: #0F172A;
+      border: 2px solid #0F2044;
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
     }
+
+    .student-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .student-name {
+      font-size: 17px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .student-role {
+      margin-top: 2px;
+      font-size: 12px;
+      color: #BFDBFE;
+      font-weight: 500;
+    }
+    .student-chips {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(7, 13, 26, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #E2E8F0;
+    }
+
+    .id-card-footer {
+      margin-top: 15px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .id-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 11.5px;
+      letter-spacing: 1px;
+      color: #93C5FD;
+    }
+    .card-edit-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Avatar quick picker strip (hidden until edit/change button is clicked) */
+    .avatar-strip {
+      margin-top: 0;
+      display: flex;
+      gap: 8px;
+      padding: 0 12px;
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px) scale(0.96);
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .avatar-strip.open {
+      margin-top: 12px;
+      padding: 8px 12px;
+      max-height: 60px;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    .av-opt {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all 0.2s;
+    }
+    .av-opt.selected {
+      background: rgba(30, 70, 140, 0.7);
+      border-color: #60A5FA;
+      transform: scale(1.1);
+    }
+
+    /* Entrance Bottom Confirm CTA */
+    .entrance-actions {
+      position: relative;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: opacity 0.35s ease;
+    }
+    .btn-confirm {
+      width: 100%;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2563EB 0%, #1E468C 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(30, 70, 140, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s;
+    }
+    .btn-confirm:active { transform: scale(0.97); }
 
     /* Welcome White/Soft Glow Overlay (fully opaque so background logo never ghosts through) */
     .welcome-flash {
@@ -1496,58 +1618,114 @@
       </div>
     </section>
 
-    <!-- SCREEN 3: CLEAN MINIMALIST STUDENT CARD ENTRANCE -->
+    <!-- SCREEN 3: UNIVERSITY ENTRANCE + 3D CARD + TURNSTILE -->
     <section class="screen" id="screen-entrance">
-      <div class="campus-scene" id="campusScene"></div>
+      <!-- 3D Architectural University Entrance Scene -->
+      <div class="campus-scene" id="campusScene">
+        <div class="lobby-backdrop"></div>
+        <div class="ceiling-ribs"></div>
+        <div class="side-wall left"></div>
+        <div class="side-wall right"></div>
+        <div class="marble-floor"></div>
 
-      <div class="clean-entrance-stack" id="cardStage">
+        <!-- Inner Atrium Feature Wall + IUSI Logo -->
+        <div class="atrium-wall">
+          <div class="hall-inner-logo">
+            <img src="assets/iusi-logo.jpg" alt="IUSI Logo" style="width:76px;height:76px;object-fit:contain;border-radius:18px;background:#fff;padding:6px;box-shadow:0 0 32px rgba(96,165,250,0.75);" />
+            <div class="hall-uni-name">IUSI CAMPUS</div>
+          </div>
+        </div>
+
+        <!-- Double Sliding Glass Doors -->
+        <div class="door-frame">
+          <div class="door-sensor-bar"></div>
+          <div class="glass-door left"></div>
+          <div class="glass-door right"></div>
+        </div>
+
+        <!-- Dual-Pedestal Turnstile & NFC Card Gate -->
+        <div class="turnstile-base" id="turnstileBase">
+          <div class="turnstile-pillar"><div class="ts-led-strip"></div></div>
+          <div class="ts-wings">
+            <div class="ts-wing left"></div>
+            <div class="ts-wing right"></div>
+          </div>
+          <div class="ts-bridge"></div>
+          <div class="faceid-scanner" id="faceIdScanner" onclick="triggerDoorSequence()">
+            <div class="scanner-ring" id="scannerIcon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16a8 8 0 0 1 0-8"/><path d="M9.5 14a4.5 4.5 0 0 1 0-4"/><path d="M14.5 10a4.5 4.5 0 0 1 0 4"/><path d="M18 8a8 8 0 0 1 0 8"/></svg>
+            </div>
+            <div class="scanner-text" id="scannerText">KARTANI TEKKIZING</div>
+          </div>
+          <div class="turnstile-pillar"><div class="ts-led-strip"></div></div>
+        </div>
+      </div>
+
+      <!-- Top Header -->
+      <div class="entrance-top" id="entranceTop">
+        <div class="entrance-badge">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+          <span>IUSI KIRISH DARVOZASI</span>
+        </div>
+        <div class="entrance-title">Talaba guvohnomangiz</div>
+        <div class="entrance-sub">Avatarni tanlang va kirishni tasdiqlang</div>
+      </div>
+
+      <!-- 3D Student Card -->
+      <div class="card-stage" id="cardStage">
         <div class="student-id-card" id="studentCard">
           <div class="id-card-top">
             <div class="id-uni-brand">
               <img class="ref-logo-mark" src="assets/iusi-logo.jpg" alt="IUSI Logo" />
-              <span class="id-uni-title">IUSI</span>
+              <div class="id-uni-title" style="font-size:16px;letter-spacing:0.6px;">IUSI</div>
             </div>
             <span class="id-role-pill">TALABA</span>
           </div>
 
           <div class="id-card-body">
-            <div class="avatar-box" id="cardAvatar" onclick="cycleAvatar()">
-              <span class="avatar-initials">AK</span>
+            <div class="avatar-box" onclick="cycleAvatar()" style="background:linear-gradient(135deg,#2563EB 0%,#4F46E5 100%);border:1.5px solid rgba(191,219,254,0.45);box-shadow:0 10px 22px rgba(37,99,235,0.4);">
+              <div class="avatar-svg-wrap" id="cardAvatar"></div>
+              <span class="avatar-change-btn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+              </span>
             </div>
             <div class="student-meta">
-              <div class="student-name" id="cardName">Azizbek Karimov</div>
-              <div class="student-role" id="cardMajor">Sun'iy intellekt</div>
+              <div class="student-name" id="cardName" style="font-size:18px;">Azizbek Karimov</div>
+              <div class="student-role" id="cardMajor" style="color:#CBD5E1;font-size:12.5px;">Sun'iy intellekt</div>
               <div class="student-chips">
-                <span class="chip" id="cardCourse">1-kurs</span>
-                <span class="chip" id="cardGroup">26-03</span>
-                <span class="chip" id="cardShift">Kunduzgi</span>
+                <span class="chip" id="cardCourse" style="border-radius:999px;background:rgba(255,255,255,0.08);border-color:rgba(191,219,254,0.22);">1-kurs</span>
+                <span class="chip" id="cardGroup" style="border-radius:999px;background:rgba(255,255,255,0.08);border-color:rgba(191,219,254,0.22);">26-03</span>
+                <span class="chip" id="cardShift" style="border-radius:999px;background:rgba(255,255,255,0.08);border-color:rgba(191,219,254,0.22);">Kunduzgi</span>
               </div>
             </div>
           </div>
 
-          <div class="id-card-footer">
-            <span class="id-num">ID • 2604-819</span>
-            <svg class="ref-qr-outline" onclick="openEditModal()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" title="Tahrirlash">
-              <rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/>
-              <rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3h-3z"/><path d="M20 14v.01"/><path d="M14 20h3"/><path d="M20 17v3"/>
-            </svg>
+          <div class="id-card-footer" style="border-top:none;padding-top:6px;">
+            <span class="id-num" style="color:#CBD5E1;font-size:12.5px;">ID • 2604-819</span>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button class="card-edit-btn" onclick="openEditModal()" style="display:inline-flex;align-items:center;gap:4px;">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <span>Tahrirlash</span>
+              </button>
+              <svg class="ref-qr-outline" onclick="openEditModal()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3h-3z"/><path d="M20 14v.01"/><path d="M14 20h3"/><path d="M20 17v3"/>
+              </svg>
+            </div>
           </div>
         </div>
 
-        <button class="btn-confirm" id="confirmBtn" onclick="triggerDoorSequence()">
-          <span>Tasdiqlash va kirish →</span>
-        </button>
-
-        <div class="geo-avatar-row" id="avatarStrip"></div>
-
-        <button class="edit-hint-link" onclick="openEditModal()">✏️ Ma’lumotlarni tahrirlash</button>
+        <!-- Stylized Vector Avatar Picker Strip -->
+        <div class="avatar-strip" id="avatarStrip"></div>
       </div>
 
-      <!-- Hidden hooks kept for compatibility -->
-      <div id="entranceTop" style="display:none"></div>
-      <div id="entranceActions" style="display:none"></div>
-      <div id="turnstileBase" style="display:none"></div>
-      <div id="faceIdScanner" style="display:none"><div id="scannerIcon"></div><div id="scannerText"></div></div>
+      <!-- Confirm Button -->
+      <div class="entrance-actions" id="entranceActions">
+        <button class="btn-confirm" onclick="triggerDoorSequence()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          <span>Tasdiqlash va kirish</span>
+        </button>
+      </div>
 
       <!-- Welcome White/Soft Glow Transition -->
       <div class="welcome-flash" id="welcomeFlash">
@@ -1738,18 +1916,18 @@
     const CHECK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
 
     const avatarSVGs = [
-      // 0: Royal Blue Hourglass
-      `<svg viewBox="0 0 64 64"><defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E40AF"/><stop offset="1" stop-color="#3B82F6"/></linearGradient></defs><rect width="64" height="64" fill="url(#g0)"/><path d="M16 18 Q32 32 16 46 Z" fill="rgba(255,255,255,0.75)"/><path d="M48 18 Q32 32 48 46 Z" fill="rgba(255,255,255,0.35)"/></svg>`,
-      // 1: Cyan Diagonal Fold
-      `<svg viewBox="0 0 64 64"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0284C7"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs><rect width="64" height="64" fill="url(#g1)"/><polygon points="18,16 46,32 18,48" fill="rgba(255,255,255,0.82)"/><rect x="18" y="16" width="10" height="32" fill="rgba(255,255,255,0.4)"/></svg>`,
-      // 2: Indigo Prism
-      `<svg viewBox="0 0 64 64"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3730A3"/><stop offset="1" stop-color="#6366F1"/></linearGradient></defs><rect width="64" height="64" fill="url(#g2)"/><polygon points="16,18 32,32 16,46" fill="rgba(255,255,255,0.35)"/><polygon points="48,18 32,32 48,46" fill="rgba(255,255,255,0.35)"/><polygon points="16,46 32,30 48,46" fill="rgba(255,255,255,0.85)"/></svg>`,
-      // 3: Slate Split
-      `<svg viewBox="0 0 64 64"><defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E3A5F"/><stop offset="1" stop-color="#3B82F6"/></linearGradient></defs><rect width="64" height="64" fill="url(#g3)"/><rect x="17" y="17" width="15" height="15" rx="4" fill="rgba(255,255,255,0.86)"/><rect x="32" y="32" width="15" height="15" rx="4" fill="rgba(255,255,255,0.38)"/></svg>`,
-      // 4: Teal Ribbon
-      `<svg viewBox="0 0 64 64"><defs><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F766E"/><stop offset="1" stop-color="#2DD4BF"/></linearGradient></defs><rect width="64" height="64" fill="url(#g4)"/><polygon points="16,18 32,32 48,18 48,46 16,46" fill="rgba(255,255,255,0.65)"/><polygon points="16,46 32,32 48,46" fill="rgba(255,255,255,0.3)"/></svg>`,
-      // 5: Violet Curve
-      `<svg viewBox="0 0 64 64"><defs><linearGradient id="g5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F46E5"/><stop offset="1" stop-color="#9333EA"/></linearGradient></defs><rect width="64" height="64" fill="url(#g5)"/><path d="M18 16 H30 V36 Q30 46 46 46 H18 Z" fill="rgba(255,255,255,0.82)"/><rect x="32" y="16" width="14" height="22" rx="7" fill="rgba(255,255,255,0.28)"/></svg>`
+      // 0: Cyber / IT Student
+      `<svg viewBox="0 0 80 80"><defs><linearGradient id="av0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563EB"/><stop offset="1" stop-color="#0EA5E9"/></linearGradient></defs><rect width="80" height="80" fill="url(#av0)"/><circle cx="40" cy="74" r="26" fill="#0F172A"/><circle cx="40" cy="34" r="15" fill="#FDE68A"/><path d="M25 32 Q40 16 55 32 L54 25 Q40 12 26 25 Z" fill="#1E293B"/><rect x="29" y="30" width="9" height="6" rx="2" fill="#0F172A"/><rect x="42" y="30" width="9" height="6" rx="2" fill="#0F172A"/><line x1="38" y1="33" x2="42" y2="33" stroke="#0F172A" stroke-width="2"/><path d="M35 41 Q40 45 45 41" fill="none" stroke="#92400E" stroke-width="2" stroke-linecap="round"/><rect x="26" y="54" width="28" height="16" rx="3" fill="#CBD5E1"/></svg>`,
+      // 1: Scholar / Honors Student
+      `<svg viewBox="0 0 80 80"><defs><linearGradient id="av1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><rect width="80" height="80" fill="url(#av1)"/><circle cx="40" cy="74" r="26" fill="#1E1B4B"/><circle cx="40" cy="35" r="14.5" fill="#FCD34D"/><path d="M24 38 Q24 19 40 19 Q56 19 56 38 L53 33 Q40 24 27 33 Z" fill="#312E81"/><polygon points="40,12 58,20 40,27 22,20" fill="#0F172A"/><circle cx="35" cy="35" r="2" fill="#1E293B"/><circle cx="45" cy="35" r="2" fill="#1E293B"/><path d="M35 42 Q40 46 45 42" fill="none" stroke="#92400E" stroke-width="2" stroke-linecap="round"/></svg>`,
+      // 2: Creative / Audio
+      `<svg viewBox="0 0 80 80"><defs><linearGradient id="av2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EC4899"/><stop offset="1" stop-color="#F59E0B"/></linearGradient></defs><rect width="80" height="80" fill="url(#av2)"/><circle cx="40" cy="74" r="26" fill="#1F2937"/><circle cx="40" cy="36" r="14.5" fill="#FED7AA"/><path d="M24 33 A16 16 0 0 1 56 33" fill="none" stroke="#0F172A" stroke-width="5" stroke-linecap="round"/><rect x="20" y="30" width="7" height="14" rx="3.5" fill="#38BDF8"/><rect x="53" y="30" width="7" height="14" rx="3.5" fill="#38BDF8"/><circle cx="35" cy="36" r="2" fill="#1E293B"/><circle cx="45" cy="36" r="2" fill="#1E293B"/><path d="M35 43 Q40 47 45 43" fill="none" stroke="#9A3412" stroke-width="2" stroke-linecap="round"/></svg>`,
+      // 3: Law / Business
+      `<svg viewBox="0 0 80 80"><defs><linearGradient id="av3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F766E"/><stop offset="1" stop-color="#10B981"/></linearGradient></defs><rect width="80" height="80" fill="url(#av3)"/><circle cx="40" cy="74" r="26" fill="#0F172A"/><polygon points="36,52 44,52 40,68" fill="#F59E0B"/><circle cx="40" cy="34" r="14.5" fill="#FDE68A"/><path d="M26 30 Q30 16 52 20 Q56 26 54 32 Q42 23 26 30 Z" fill="#1E293B"/><circle cx="35" cy="34" r="2" fill="#1E293B"/><circle cx="45" cy="34" r="2" fill="#1E293B"/><path d="M35 41 Q40 44 45 41" fill="none" stroke="#92400E" stroke-width="2" stroke-linecap="round"/></svg>`,
+      // 4: Architecture / Design
+      `<svg viewBox="0 0 80 80"><defs><linearGradient id="av4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F59E0B"/><stop offset="1" stop-color="#EA580C"/></linearGradient></defs><rect width="80" height="80" fill="url(#av4)"/><circle cx="40" cy="74" r="26" fill="#1E293B"/><circle cx="40" cy="34" r="14.5" fill="#FDE68A"/><circle cx="34" cy="33" r="5" fill="none" stroke="#0F172A" stroke-width="2.2"/><circle cx="46" cy="33" r="5" fill="none" stroke="#0F172A" stroke-width="2.2"/><line x1="39" y1="33" x2="41" y2="33" stroke="#0F172A" stroke-width="2"/><path d="M36 42 Q40 45 44 42" fill="none" stroke="#92400E" stroke-width="2" stroke-linecap="round"/><path d="M26 26 Q40 16 54 26" fill="none" stroke="#451A03" stroke-width="6" stroke-linecap="round"/></svg>`,
+      // 5: AI / Space Innovator
+      `<svg viewBox="0 0 80 80"><defs><linearGradient id="av5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0284C7"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient></defs><rect width="80" height="80" fill="url(#av5)"/><circle cx="40" cy="74" r="26" fill="#E2E8F0"/><circle cx="40" cy="36" r="19" fill="#FFFFFF"/><rect x="26" y="28" width="28" height="16" rx="8" fill="#0F172A"/><circle cx="34" cy="36" r="2.8" fill="#38BDF8"/><circle cx="46" cy="36" r="2.8" fill="#38BDF8"/><circle cx="58" cy="20" r="3" fill="#FDE68A"/><circle cx="18" cy="24" r="2" fill="#93C5FD"/></svg>`
     ];
     let currentAvatarIdx = 0;
 
@@ -1762,9 +1940,9 @@
       name: urlParams.get('name') || (tg?.initDataUnsafe?.user
         ? [tg.initDataUnsafe.user.first_name, tg.initDataUnsafe.user.last_name].filter(Boolean).join(' ')
         : 'Azizbek Karimov'),
-      course: urlParams.get('course') || '1-kurs',
+      course: urlParams.get('course') || '3-kurs',
       group: hasGroupCode ? paramGroup.split(' ')[0] : paramGroup,
-      major: hasGroupCode && paramGroup.includes(' ') ? paramGroup.split(' ').slice(1).join(' ') : "Sun'iy intellekt",
+      major: hasGroupCode && paramGroup.includes(' ') ? paramGroup.split(' ').slice(1).join(' ') : 'IUSI Talabasi',
       shift: isEveParam ? 'Kechki' : 'Kunduzgi'
     };
 
@@ -1779,25 +1957,19 @@
 
     function renderAvatars() {
       const strip = document.getElementById('avatarStrip');
-      if (strip) {
-        strip.innerHTML = avatarSVGs.map((svg, idx) =>
-          `<button type="button" class="geo-tile ${idx === currentAvatarIdx ? 'selected' : ''}" onclick="selectAvatar(${idx})">${svg}</button>`
-        ).join('');
-      }
+      strip.innerHTML = avatarSVGs.map((svg, idx) =>
+        `<div class="av-opt ${idx === currentAvatarIdx ? 'selected' : ''}" onclick="selectAvatar(${idx})">${svg}</div>`
+      ).join('');
       const cardAv = document.getElementById('cardAvatar');
-      if (cardAv) {
-        if (currentAvatarIdx === 0) {
-          cardAv.innerHTML = `<span class="avatar-initials">${getInitials(student.name)}</span>`;
-        } else {
-          cardAv.innerHTML = avatarSVGs[currentAvatarIdx];
-        }
+      if (currentAvatarIdx === 0) {
+        cardAv.innerHTML = `<span class="avatar-initials">${getInitials(student.name)}</span>`;
+      } else {
+        cardAv.innerHTML = avatarSVGs[currentAvatarIdx];
       }
       const homeAv = document.getElementById('homeAvatar');
-      if (homeAv) {
-        homeAv.innerHTML = currentAvatarIdx === 0
-          ? `<span style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;color:#fff;">${getInitials(student.name)}</span>`
-          : avatarSVGs[currentAvatarIdx];
-      }
+      homeAv.innerHTML = currentAvatarIdx === 0
+        ? `<span style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;color:#fff;">${getInitials(student.name)}</span>`
+        : avatarSVGs[currentAvatarIdx];
     }
 
     function haptic(type = 'light') {
@@ -1827,11 +1999,20 @@
     }
 
     function resetEntranceScene() {
+      const scene = document.getElementById('campusScene');
       const cardStage = document.getElementById('cardStage');
+      const scanner = document.getElementById('faceIdScanner');
       const flash = document.getElementById('welcomeFlash');
-      const btn = document.getElementById('confirmBtn');
-      cardStage.classList.remove('confirming', 'exiting', 'tapping-scanner', 'card-fade-away');
-      if (btn) btn.innerHTML = '<span>Tasdiqlash va kirish →</span>';
+
+      scene.classList.remove('doors-open', 'zooming');
+      cardStage.classList.remove('tapping-scanner', 'card-fade-away');
+      scanner.classList.remove('scanning', 'granted');
+      document.getElementById('turnstileBase').classList.remove('granted');
+      document.getElementById('scannerIcon').innerHTML = NFC_SVG;
+      document.getElementById('scannerText').textContent = 'KARTANI TEKKIZING';
+      document.getElementById('entranceTop').style.opacity = '1';
+      document.getElementById('entranceActions').style.opacity = '1';
+      document.getElementById('avatarStrip').classList.remove('open');
       flash.classList.remove('show');
     }
 
@@ -1876,41 +2057,68 @@
       flowTimer = setTimeout(finishDailyEntry, 2500);
     }
 
-    // Clean Verification -> Welcome Sequence (zero lag, matches reference aesthetic)
+    // Door & Turnstile Cinematic Sequence
     function triggerDoorSequence() {
       haptic('medium');
+      const scene = document.getElementById('campusScene');
       const cardStage = document.getElementById('cardStage');
+      const scanner = document.getElementById('faceIdScanner');
       const flash = document.getElementById('welcomeFlash');
-      const btn = document.getElementById('confirmBtn');
 
-      if (btn) btn.innerHTML = '<span>✓ Tasdiqlandi</span>';
-      cardStage.classList.add('confirming');
+      document.getElementById('entranceTop').style.opacity = '0';
+      document.getElementById('entranceActions').style.opacity = '0';
+      document.getElementById('avatarStrip').classList.remove('open');
+
+      // 1. Card taps Face ID / Turnstile scanner
+      cardStage.classList.add('tapping-scanner');
+      scanner.classList.add('scanning');
+      document.getElementById('scannerText').textContent = 'TEKSHIRILMOQDA...';
 
       setTimeout(() => {
         haptic('success');
-        cardStage.classList.add('exiting');
-      }, 480);
+        scanner.classList.remove('scanning');
+        scanner.classList.add('granted');
+        document.getElementById('turnstileBase').classList.add('granted');
+        document.getElementById('scannerIcon').innerHTML = CHECK_SVG;
+        document.getElementById('scannerText').textContent = 'RUXSAT ETILDI';
+      }, 750);
 
+      // 2. Turnstile wings & sliding glass doors open smoothly
       setTimeout(() => {
+        cardStage.classList.add('card-fade-away');
+        scene.classList.add('doors-open');
+      }, 1150);
+
+      // 3. Camera zooms forward into illuminated IUSI hall
+      setTimeout(() => {
+        scene.classList.add('zooming');
+      }, 1650);
+
+      // 4. Soft white/glow with IUSI logo + "Xush kelibsiz!" (hide background hall logo cleanly)
+      setTimeout(() => {
+        scene.style.opacity = '0';
         flash.classList.add('show');
-      }, 820);
+      }, 2250);
 
+      // 5. Enter Home Screen + show 02 Glassmorphism Dock
       setTimeout(() => {
+        scene.style.opacity = '1';
         showScreen('screen-home');
         document.getElementById('glassDock').classList.add('visible');
-      }, 2150);
+      }, 3750);
     }
 
+    // Avatar selection (picker opens only when clicking the avatar/change button)
     function selectAvatar(idx) {
       haptic('light');
       currentAvatarIdx = idx;
       renderAvatars();
+      document.getElementById('avatarStrip').classList.remove('open');
     }
 
     function cycleAvatar() {
       haptic('light');
-      currentAvatarIdx = (currentAvatarIdx + 1) % avatarSVGs.length;
-      renderAvatars();
+      document.getElementById('avatarStrip').classList.toggle('open');
     }
 
     // 3D Tilt on Student Card
