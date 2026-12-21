@@ -187,8 +187,9 @@ bot.on('message', async (msg) => {
   }
 
   if (step === 'group') {
-    const q = msg.text.trim().toLowerCase();
-    const matches = GROUPS_SAMPLE.filter((g) => g.toLowerCase().includes(q));
+    const norm = (s) => s.toLowerCase().replace(/['‘ʻʼ’`]/g, '');
+    const q = norm(msg.text.trim());
+    const matches = GROUPS_SAMPLE.filter((g) => norm(g).includes(q));
     if (matches.length === 0) {
       u.group = msg.text.trim();
       pendingStep.delete(String(chatId));

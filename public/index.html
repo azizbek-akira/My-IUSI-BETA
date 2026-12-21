@@ -68,14 +68,15 @@
       }
     }
 
-    /* Ambient breathing blobs */
+    /* Ambient breathing blobs (GPU-friendly, paused during heavy transitions) */
     .ambient-orb {
       position: absolute;
       border-radius: 50%;
-      filter: blur(55px);
+      filter: blur(45px);
       pointer-events: none;
       z-index: 0;
-      animation: orbFloat 9s ease-in-out infinite alternate;
+      will-change: transform;
+      animation: orbFloat 11s ease-in-out infinite alternate;
     }
     .ambient-orb.one {
       width: 260px;
@@ -362,11 +363,11 @@
       overflow: hidden;
       z-index: 0;
       perspective: 780px;
-      transform-style: preserve-3d;
-      transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1), filter 1s ease;
+      will-change: transform, opacity;
+      transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
     }
     .campus-scene.zooming {
-      transform: scale(2.45) translateY(16px);
+      transform: scale(1.75) translate3d(0, 12px, 0);
     }
 
     .lobby-backdrop {
@@ -528,10 +529,10 @@
       flex: 1;
       height: 100%;
       background:
-        linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, rgba(30, 70, 140, 0.22) 38%, rgba(15, 23, 42, 0.58) 65%, rgba(56, 189, 248, 0.12) 100%);
-      backdrop-filter: blur(5px);
+        linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, rgba(30, 70, 140, 0.28) 38%, rgba(15, 23, 42, 0.68) 65%, rgba(56, 189, 248, 0.14) 100%);
       border: 1.5px solid rgba(148, 163, 184, 0.28);
-      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
       position: relative;
     }
     .glass-door::before {
@@ -646,22 +647,21 @@
     /* Center NFC / Card Scanner Module (aligned directly onto the real middle turnstile reader pad) */
     .faceid-scanner {
       position: absolute;
-      bottom: 84px;
+      bottom: 94px;
       left: 50%;
       transform: translateX(-50%);
       padding: 8px 14px;
       min-width: 158px;
       height: 40px;
       border-radius: 999px;
-      background: rgba(10, 18, 36, 0.84);
-      backdrop-filter: blur(10px);
+      background: rgba(10, 18, 36, 0.92);
       border: 1.5px solid rgba(96, 165, 250, 0.65);
-      box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.14), 0 10px 24px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.14), 0 10px 24px rgba(0, 0, 0, 0.55);
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 7px;
-      transition: all 0.35s ease;
+      transition: all 0.3s ease;
       z-index: 4;
       pointer-events: auto;
       cursor: pointer;
@@ -1038,12 +1038,12 @@
     }
     .btn-confirm:active { transform: scale(0.97); }
 
-    /* Welcome White/Soft Glow Overlay */
+    /* Welcome White/Soft Glow Overlay (fully opaque so background logo never ghosts through) */
     .welcome-flash {
       position: absolute;
       inset: 0;
       z-index: 50;
-      background: radial-gradient(circle at 50% 45%, #FFFFFF 0%, #EFF6FF 65%, #DBEAFE 100%);
+      background: radial-gradient(circle at 50% 45%, #FFFFFF 0%, #EFF6FF 70%, #DBEAFE 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1051,7 +1051,8 @@
       gap: 14px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.9s ease;
+      will-change: opacity;
+      transition: opacity 0.65s ease;
     }
     .welcome-flash.show {
       opacity: 1;
@@ -1853,16 +1854,17 @@
     let currentAvatarIdx = 0;
 
     const urlParams = new URLSearchParams(window.location.search);
-    const paramGroup = urlParams.get('group') || '26-04';
+    const paramGroup = (urlParams.get('group') || '26-04').trim();
     const isEveParam = /^26K-/i.test(paramGroup);
+    const hasGroupCode = /^\d{2}[A-Za-z]*-\d+/.test(paramGroup);
 
     const student = {
       name: urlParams.get('name') || (tg?.initDataUnsafe?.user
         ? [tg.initDataUnsafe.user.first_name, tg.initDataUnsafe.user.last_name].filter(Boolean).join(' ')
         : 'Azizbek Karimov'),
       course: urlParams.get('course') || '3-kurs',
-      group: paramGroup.split(' ')[0] || paramGroup,
-      major: paramGroup.includes(' ') ? paramGroup.split(' ').slice(1).join(' ') : 'Axborot xavfsizligi',
+      group: hasGroupCode ? paramGroup.split(' ')[0] : paramGroup,
+      major: hasGroupCode && paramGroup.includes(' ') ? paramGroup.split(' ').slice(1).join(' ') : 'IUSI Talabasi',
       shift: isEveParam ? 'Kechki' : 'Kunduzgi'
     };
 
@@ -1997,16 +1999,18 @@
         scene.classList.add('zooming');
       }, 1650);
 
-      // 4. Soft white/glow with IUSI logo + "Xush kelibsiz!"
+      // 4. Soft white/glow with IUSI logo + "Xush kelibsiz!" (hide background hall logo cleanly)
       setTimeout(() => {
+        scene.style.opacity = '0';
         flash.classList.add('show');
-      }, 2400);
+      }, 2250);
 
       // 5. Enter Home Screen + show 02 Glassmorphism Dock
       setTimeout(() => {
+        scene.style.opacity = '1';
         showScreen('screen-home');
         document.getElementById('glassDock').classList.add('visible');
-      }, 4000);
+      }, 3750);
     }
 
     // Avatar selection (picker opens only when clicking the avatar/change button)
