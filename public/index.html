@@ -132,11 +132,13 @@
       display: flex;
       flex-direction: column;
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.45s ease, visibility 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .screen.active {
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
     }
 
@@ -147,7 +149,7 @@
       align-items: center;
       justify-content: center;
       padding: 24px;
-      background: radial-gradient(circle at 50% 45%, rgba(30, 70, 140, 0.22), transparent 65%);
+      background: radial-gradient(circle at 50% 45%, rgba(30, 70, 140, 0.28), #070D1A 70%);
     }
     .blueprint-stage {
       position: relative;
@@ -763,15 +765,15 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      margin: 18px 0 auto;
+      margin: auto 0;
       transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
     }
     .card-stage.tapping-scanner {
-      transform: translateY(188px) scale(0.5) rotateX(34deg);
+      transform: translateY(155px) scale(0.54) rotateX(32deg);
     }
     .card-stage.card-fade-away {
       opacity: 0;
-      transform: translateY(188px) scale(0.42) rotateX(38deg);
+      transform: translateY(155px) scale(0.45) rotateX(36deg);
     }
 
     .student-id-card {
