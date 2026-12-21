@@ -49,6 +49,7 @@ function getUser(userId) {
 function buildMiniAppUrl(u) {
   if (!MINIAPP_URL || !MINIAPP_URL.startsWith('https://')) return null;
   const url = new URL(MINIAPP_URL);
+  url.searchParams.set('v', String(Date.now()));
   if (u.name) url.searchParams.set('name', u.name);
   if (u.course) url.searchParams.set('course', u.course);
   if (u.group) url.searchParams.set('group', u.group);
