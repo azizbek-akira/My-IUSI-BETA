@@ -1,0 +1,481 @@
+/* MyIUSI Mini App: ekranlar va kirish ketma-ketligi. */
+(function () {
+  'use strict';
+  const D = window.IUSI_DATA, ISO = window.IUSI_ISO, AV = window.IUSI_AVATARS;
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.platform !== 'unknown' ? window.Telegram.WebApp : null;
+  const q = new URLSearchParams(location.search);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('myiusi_' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
+    set(k, v) { try { localStorage.setItem('myiusi_' + k, JSON.stringify(v)); } catch (_) {} }
+  };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const tgDo = (fn) => { try { if (tg) fn(tg); } catch (_) {} };
+  tgDo((t) => { t.ready(); t.expand(); });
+  tgDo((t) => { t.setHeaderColor('#070D1A'); t.setBackgroundColor('#070D1A'); });
+  tgDo((t) => { if (t.isVersionAtLeast('7.7')) t.disableVerticalSwipes(); });
+  const haptic = (k) => tgDo((t) => (k === 'success' ? t.HapticFeedback.notificationOccurred('success') : t.HapticFeedback.impactOccurred(k || 'light')));
+
+  /* ---------- Talaba ---------- */
+  const titleCase = (s) => s.trim().toLocaleLowerCase('uz').replace(/(^|[\s-])(\p{L})/gu, (_, a, c) => a + c.toLocaleUpperCase('uz'));
+  const sig = ['name', 'course', 'group'].map((k) => q.get(k) || '').join('|');
+  const saved = store.get('profile', null);
+  const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  const me = Object.assign({
+    name: q.get('name') || (tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : 'Azizbek Karimov'),
+    course: q.get('course') || '1-kurs', group: q.get('group') || '26-04 Axborot xavfsizligi'
+  }, saved && saved.sig === sig ? saved.data : {});
+  me.name = titleCase(me.name);
+  const isEve = () => /^\s*\d{2}K/i.test(me.group);
+  const code = () => (me.group.match(/^\s*\d{2}K?-\d+/i) || [me.group])[0].trim();
+  const major = () => me.group.replace(/^\s*\d{2}K?-\d+\s*/i, '').replace(/\s*\(Kechki\)/i, '').trim();
+  const G = () => D.GROUPS[isEve() ? 'eve' : 'day'];
+
+  /* ---------- Holat ---------- */
+  const st = {
+    tab: 0, lang: q.get('lang') === 'ru' || q.get('lang') === 'uz' ? q.get('lang') : store.get('lang', 'uz'), avatar: +store.get('avatar', 0) || 0, fx: store.get('fx', 'auto'),
+    view: 0, off: 0, day: null, slot: null, floor: null, sheet: null, back: false, pick: false, card: 0
+  };
+  if (!AV[st.avatar]) st.avatar = 0;
+  let T = window.IUSI_T[st.lang];
+  const IC = {
+    home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', cal: 'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4',
+    door: 'M6 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15M3 20h18M14 12v1', time: 'M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 10v4l2.5 1.5M10 3h4',
+    user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.900 7.500 5.500', x: 'M6 6l12 12M18 6L6 18', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
+    check: 'M20 6L9 17l-5-5', turn: 'M20 11a8 8 0 0 0-14.500-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 4L20 15M20 20v-5h-5', out: 'M7 17L17 7M9 7h8v8', nfc: 'M6 16a8 8 0 0 1 0-8M9.500 14a4.500 4.500 0 0 1 0-4M14.500 10a4.500 4.500 0 0 1 0 4M18 8a8 8 0 0 1 0 8',
+    globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3.500 6 3.500 9s-.5 6-3.500 9c-3-3-3.500-6-3.500-9s.5-6 3.500-9'
+  };
+  const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+
+  /* ---------- Vaqt (Toshkent, UTC+5) ---------- */
+  const fake = q.get('now') ? Date.parse(q.get('now') + (q.get('now').length < 20 ? ':00+05:00' : '')) - Date.now() : 0;
+  const stamp = () => Date.now() + (fake || 0);
+  const num = (n) => String(n).padStart(2, '0');
+  const mins = (s) => +s.slice(0, 2) * 60 + +s.slice(3);
+  const hhmm = (m) => num(Math.floor(m / 60)) + ':' + num(m % 60);
+  const now = () => { const t = Math.floor(stamp() / 1000) + 18000; const n = Math.floor(t / 86400); return { n, m: Math.floor((t % 86400) / 60) }; };
+  const dow = (n) => (((n + 3) % 7) + 7) % 7;             // 0 = dushanba
+  const dateOf = (n) => new Date(n * 864e5);
+  const dm = (n) => T.date(dateOf(n).getUTCDate(), T.months[dateOf(n).getUTCMonth()]);
+  const holiday = (n) => D.HOLIDAYS.includes(num(dateOf(n).getUTCMonth() + 1) + '-' + num(dateOf(n).getUTCDate()));
+  const lessons = (n) => (dow(n) > 4 || holiday(n) ? [] : G().week[dow(n)]);
+  const from = (l) => mins(D.SLOTS[l[0]][0]), to = (l) => mins(D.SLOTS[l[0]][1]);
+  const nextDay = (n) => { for (let k = n + 1; k < n + 15; k++) if (lessons(k).length) return k; return null; };
+  const para = (l) => T.para(l[0] + 1);
+  const where = (r) => (r === D.LIB ? T.lib.toLowerCase() : T.roomN(r));
+  const roomBig = (r) => (r === D.LIB ? `<div class="big word">${T.lib}</div>` : `<div class="big num">${r}<small>${T.room}</small></div>`);
+  const relDay = (n) => (n === now().n ? T.plan.today : n === now().n + 1 ? T.plan.tomorrow : T.days[dow(n)]);
+  const pct = (f) => (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
+
+  /* ---------- Xonalar bandligi ---------- */
+  const END = D.SLOTS.length;
+  function roomDay() {
+    const c = now(), over = c.m >= mins(D.SLOTS[END - 1][1]), work = dow(c.n) < 5 && !holiday(c.n);
+    let n = c.n; if (over || !work) do n++; while (dow(n) > 4 || holiday(n));
+    const live = n === c.n, cur = live ? D.SLOTS.findIndex((s) => mins(s[1]) > c.m) : 0;
+    return { n, d: dow(n), live, over: over && work, cur, running: live && c.m >= mins(D.SLOTS[cur][0]) };
+  }
+  const busy = (d, s, no) => D.BUSY[d][s].has(no);
+  const until = (d, s, no) => { for (let k = s + 1; k < END; k++) if (busy(d, k, no)) return k; return END; };
+  const freeAt = (d, s) => D.ROOMS.filter((r) => !busy(d, s, r.no));
+  function bestRoom(d, s) {
+    const my = lessonsOfDow(d), next = my.find((l) => l[0] > s), target = next && next[2] !== D.LIB ? next[2] : null;
+    const far = (r) => (target ? Math.abs(r.floor - D.floorOf(target)) * 100 + Math.abs((r.no % 100) - (target % 100)) : 0);
+    const ok = (r) => (next ? (until(d, s, r.no) >= next[0] ? 0 : 1) : -until(d, s, r.no));
+    const r = freeAt(d, s).filter((x) => x.type < 2).sort((a, b) => ok(a) - ok(b) || far(a) - far(b))[0];
+    return r ? { r, next } : null;
+  }
+  const lessonsOfDow = (d) => G().week[d];
+
+  /* ---------- Karta ---------- */
+  const initials = () => me.name.split(/\s+/).slice(0, 2).map((w) => (w[0] || '').toUpperCase()).join('') || 'T';
+  const face = () => (st.avatar ? AV[st.avatar] : esc(initials()));
+  function idCard() {
+    const mode = T.mode[isEve() ? 'eve' : 'day'], c = (me.course.match(/\d/) || [''])[0], course = c ? T.courseN(c) : me.course;
+    return `<div class="idc${st.back ? ' back' : ''}" data-tilt><div class="idc-in">
+      <i class="edge"></i><i class="edge"></i><i class="edge"></i>
+      <div class="idc-face f"><div class="plate"></div>
+        <div class="lay top"><img src="assets/iusi-logo.jpg" alt=""><span>IUSI</span><span class="chip">${T.student}</span></div>
+        <div class="lay mid"><button class="ava press" data-act="pick" aria-label="${T.card.avatar}">${face()}<span class="ava-sw">${ic('turn')}</span></button>
+          <div class="who"><b>${esc(me.name)}</b><span>${esc(major() || T.major)}</span><div class="chips"><span class="chip">${esc(course)}</span><span class="chip">${esc(code())}</span><span class="chip">${mode}</span></div></div></div>
+        <div class="lay low"><span class="num">ID 2604-819, ${T.card.idSample}</span><button class="turn press" data-act="flip" aria-label="${T.card.flip}">${ic('turn')}</button></div>
+      </div>
+      <div class="idc-face b"><div class="plate"></div>
+        <dl><div><dt>${T.card.group}</dt><dd>${esc(me.group)}</dd></div><div><dt>${T.card.course}</dt><dd>${esc(course)}</dd></div><div><dt>${T.card.shift}</dt><dd>${mode}</dd></div><div><dt>${T.card.id}</dt><dd class="num">2604-819, ${T.card.idSample}</dd></div></dl>
+        <p>${T.card.demo}</p><button class="turn press" data-act="flip" aria-label="${T.card.flip}">${ic('turn')}</button>
+      </div></div></div>`;
+  }
+  const picker = () => `<div class="picker${st.pick ? ' open' : ''}"><div>${AV.map((a, i) => `<button data-act="avatar" data-v="${i}" aria-pressed="${i === st.avatar}" aria-label="${T.card.avatar} ${i + 1}">${i ? a : `<span class="ini">${esc(initials())}</span>`}</button>`).join('')}</div></div>`;
+
+  /* ---------- 1. Asosiy ---------- */
+  function heroState() {
+    const c = now(), L = lessons(c.n), i = L.findIndex((l) => from(l) <= c.m && c.m < to(l)), j = L.findIndex((l) => from(l) > c.m);
+    return { c, L, now: i < 0 ? null : L[i], next: j < 0 ? null : L[j], prev: j > 0 ? L[j - 1] : null, rest: j < 0 ? 0 : L.length - j };
+  }
+  function lessonCard(l, o) {
+    return `<article class="${o.main ? 'main' : ''}">${ISO.tower({ hot: D.floorOf(l[2]) })}
+      <div class="k"><span>${o.label}</span><span class="num">${D.SLOTS[l[0]].join('–')}</span></div><h3>${T.subj[l[1]]}</h3>
+      <div class="btm">${roomBig(l[2])}<div class="left">${T.floor(D.floorOf(l[2]))}${o.note ? ', ' + o.note.toLowerCase() : ''}</div>${o.p === undefined ? '' : `<div class="bar"><i style="--p:${pct(o.p)}"></i></div>`}</div></article>`;
+  }
+  function home() {
+    const H = T.home, s = heroState(), { c, L } = s, cards = [];
+    const nd = nextDay(c.n);
+    if (s.now) cards.push(lessonCard(s.now, { main: 1, label: H.now, note: H.left(to(s.now) - c.m), p: (c.m - from(s.now)) / (to(s.now) - from(s.now)) }));
+    if (s.next) cards.push(lessonCard(s.next, { main: !s.now, label: H.next, note: H.soon(from(s.next) - c.m), p: s.prev && !s.now ? (c.m - to(s.prev)) / (from(s.next) - to(s.prev)) : undefined }));
+    if (!cards.length && nd) cards.push(lessonCard(lessons(nd)[0], { main: 1, label: H.first(relDay(nd)) }));
+    const R = roomDay();
+    if (R.live) {
+      const free = freeAt(R.d, R.cur), b = bestRoom(R.d, R.cur), top = [b && b.r, ...free.filter((r) => r.type < 2 && until(R.d, R.cur, r.no) === END && !(b && r.no === b.r.no))].filter(Boolean).slice(0, 3);
+      const lab = R.running ? H.free : T.para(R.cur + 1) + ', ' + D.SLOTS[R.cur][0];
+      cards.push(`<article><div class="k"><span>${lab}</span></div><h3>${H.freeN(free.length)}</h3><div class="trio">${top.map((r) => { const u = until(R.d, R.cur, r.no); return `<button class="press" data-act="room" data-v="${r.no}"><b class="num">${r.no}</b>${u === END ? H.end : H.till(D.SLOTS[u][0])}</button>`; }).join('')}</div><button class="btn sm btm" data-act="tab" data-v="2">${H.freeB}</button></article>`);
+    }
+    const run = F.state === 'run' || F.state === 'pause';
+    cards.push(`<article class="fcard">${ISO.tower({ W: 100, win: (f, i) => (run ? litWin(f, i, 5, F.mins === 25 ? 1 : 25 / F.mins) : f < 3 || (f === 3 && i < 3) ? 2 : 0) })}<div class="k"><span>${H.focus}</span></div><h3 style="max-width:170px">${run ? H.running : H.focusT}</h3>${run ? '' : `<p class="note" style="margin-top:8px;max-width:120px">${H.focusS}</p>`}<button class="btn sm btm" data-act="tab" data-v="3">${run ? T.tabs[3] : H.focusB}</button></article>`);
+
+    const span = L.length ? to(L[L.length - 1]) - from(L[0]) : 1, big = s.prev && s.next && from(s.next) - to(s.prev) === 40;
+    const sum = !L.length ? H.off : s.now ? H.sum(L.length, D.SLOTS[L[L.length - 1][0]][1]) : s.next ? (s.prev ? (big ? H.big(s.rest) : H.brk(s.rest)) : H.sum(L.length, D.SLOTS[L[L.length - 1][0]][1])) : H.over;
+    const strip = L.length ? `<div class="day">${L.map((l, i) => `<button data-act="lesson" data-v="${c.n}:${i}" class="${l === (s.now || s.next) ? 'hot' : ''}" aria-label="${D.SLOTS[l[0]][0]}, ${T.subj[l[1]]}" style="flex:${to(l) - from(l)} 1 0;margin-right:${L[i + 1] ? pct((from(L[i + 1]) - to(l)) / span) : 0}"><i style="--p:${pct((c.m - from(l)) / (to(l) - from(l)))}"></i><span class="num">${D.SLOTS[l[0]][0]}</span></button>`).join('')}<s style="left:${pct((c.m - from(L[0])) / span)}"></s></div>` : '';
+    const nl = nd && lessons(nd);
+    return `<header class="head"><button class="ava press" data-act="tab" data-v="4" aria-label="${T.tabs[4]}">${face()}</button><div class="grow"><h1>${H.hello(esc(me.name.split(' ')[0]))}</h1><p>${esc(me.group)}</p></div></header>
+      <section class="sec"><div class="sec-h"><h2>${H.pulse}</h2><span>${sum}</span></div>${strip}</section>
+      <section class="sec" style="margin-top:14px" aria-label="${H.cards}"><div class="hs" id="hs">${cards.join('')}</div><div class="dots">${cards.map((_, i) => `<button data-act="dot" data-v="${i}" aria-label="${i + 1}"><i></i></button>`).join('')}</div></section>
+      <section class="bento">
+        ${nl ? `<button class="wide press" data-act="goday" data-v="${nd}"><span><b>${nd === c.n + 1 ? H.tomorrow : H.after(T.days[dow(nd)])}</b><small>${H.afterN(nl.length, D.SLOTS[nl[0][0]][0], where(nl[0][2]))}</small></span>${ic('next')}</button>` : ''}
+        <button class="tile press" data-act="tab" data-v="4"><i class="mini" aria-hidden="true"></i><b>${H.card}</b><small>${H.cardS}</small></button>
+        <button class="tile press" data-act="site"><img class="site" src="assets/iusi-shield.png" alt=""><b>${H.site}</b><small>${H.siteS}</small></button>
+      </section><p class="note">${T.sample(G().name)}</p>`;
+  }
+
+  /* ---------- 2. Jadval ---------- */
+  function planDay() {
+    const c = now(), mon = c.n - dow(c.n) + st.off * 7;
+    if (st.day === null) st.day = dow(c.n) > 4 ? 0 : dow(c.n);
+    return { c, mon, n: mon + st.day };
+  }
+  function plan() {
+    const P = T.plan, { c, mon, n } = planDay(), fri = mon + 4;
+    const a = dateOf(mon), b = dateOf(fri), range = a.getUTCMonth() === b.getUTCMonth() ? T.date(a.getUTCDate() + '–' + b.getUTCDate(), T.months[a.getUTCMonth()]) : T.date(a.getUTCDate(), T.months[a.getUTCMonth()].slice(0, 3)) + ' – ' + T.date(b.getUTCDate(), T.months[b.getUTCMonth()].slice(0, 3));
+    const head = `<header class="head"><div class="grow"><h1>${P.title}</h1><p>${esc(me.group)}</p></div><div class="seg" role="group" aria-label="${P.view}">${P.views.map((v, i) => `<button data-act="view" data-v="${i}" aria-pressed="${st.view === i}">${v}</button>`).join('')}</div></header>
+      <div class="wk"><div><button class="arrow" data-act="week" data-v="-1" aria-label="${P.prev}">${ic('prev')}</button><span>${range}</span><button class="arrow" data-act="week" data-v="1" aria-label="${P.nextW}">${ic('next')}</button></div>${st.off ? `<button class="btn sm" style="width:auto" data-act="today">${P.thisWeek}</button>` : ''}</div>`;
+    const foot = `<p class="note">${T.sample(G().name)}</p>`;
+    if (st.view) return head + weekGrid(mon, c) + foot;
+
+    const days = [0, 1, 2, 3, 4].map((d) => { const k = mon + d, L = lessons(k); return `<button data-act="day" data-v="${d}" class="${k === c.n ? 'today' : ''}" aria-pressed="${st.day === d}" aria-label="${T.days[d]}, ${dm(k)}, ${L.length ? P.count(L.length) : P.none}">${T.short[d]}<b class="num">${dateOf(k).getUTCDate()}</b><em>${'<i></i>'.repeat(L.length)}</em></button>`; }).join('');
+    const L = lessons(n), today = n === c.n;
+    const title = (today || n === c.n + 1 ? relDay(n) + ', ' + T.days[dow(n)].toLowerCase() : T.days[dow(n)]) + ', ' + dm(n);
+    let rows = '';
+    const nextI = today ? L.findIndex((l) => from(l) > c.m) : -1, running = today && L.some((l) => from(l) <= c.m && c.m < to(l));
+    const tag = (r) => (r === D.LIB ? `<div class="big word">${T.lib}</div>` : `<div class="big num">${r}<small>${T.room}</small></div>`);
+    L.forEach((l, i) => {
+      const gap = i ? from(l) - to(L[i - 1]) : 0, act = `data-act="lesson" data-v="${n}:${i}"`, time = D.SLOTS[l[0]];
+      if (i === nextI && !running) rows += `<div class="gap mark"><span><span class="clock num">${hhmm(c.m)}</span></span><span>${!i ? P.before : gap === 40 ? P.big.split(',')[0] : P.brk}</span></div>`;
+      else if (gap >= 30 && !(today && from(l) <= c.m)) rows += `<div class="gap"><span></span><span>${gap === 40 ? P.big : P.gap(gap)}</span></div>`;
+      const past = today && to(l) <= c.m, on = today && from(l) <= c.m && !past, lead = i === nextI && !running;
+      if (past) { rows += `<div class="t num" style="justify-content:center">${time[0]}</div><button class="les past press" ${act}><b>${T.subj[l[1]]}</b><span>${P.done}</span></button>`; return; }
+      const f = (c.m - from(l)) / (to(l) - from(l));
+      rows += `<div class="t num"><b>${time[0]}</b><span>${time[1]}</span>${on ? `<span class="clock" style="--f:${f.toFixed(3)}">${hhmm(c.m)}</span>` : ''}</div>`;
+      const sub = `<span>${para(l)},</span> <span>${T.floor(D.floorOf(l[2])).toLowerCase()}</span>`;
+      if (on || lead) rows += `<button class="les now press" ${act}><span class="k"><span>${on ? P.now : P.nextC}</span><span>${on ? T.home.left(to(l) - c.m) : T.home.soon(from(l) - c.m)}</span></span><b class="n">${T.subj[l[1]]}</b><span class="m">${sub}</span>${tag(l[2])}${on ? `<span class="bar"><i style="--p:${pct(f)}"></i></span>` : ''}</button>`;
+      else rows += `<button class="les press" ${act}><span><b class="n">${T.subj[l[1]]}</b><br><span class="m">${sub}</span></span>${tag(l[2])}</button>`;
+    });
+    if (today && L.length && nextI < 0 && !running) rows += `<div class="gap mark"><span><span class="clock num">${hhmm(c.m)}</span></span><span>${P.after}</span></div>`;
+    if (!L.length) {
+      const nd = nextDay(n), hol = holiday(n), nl = nd && lessons(nd)[0];
+      rows = `<div class="empty">${ISO.tower({ win: (f, i) => ((f * 3 + i * 7) % 11 === 0 ? 1 : 0) })}<h3>${hol ? P.holT : today ? P.emptyT : P.emptyD(T.days[dow(n)])}</h3><p>${hol ? P.holX : P.emptyX}</p>${nl ? `<button class="nx press" data-act="goday" data-v="${nd}"><span><small>${P.nextC}</small><b>${T.days[dow(nd)]}, ${D.SLOTS[nl[0]][0]}</b></span>${roomBig(nl[2])}</button>` : ''}</div>`;
+    }
+    return `${head}<div class="days">${days}</div><div class="dh"><div><h2>${title}</h2><p>${L.length ? P.range(L.length, D.SLOTS[L[0][0]][0], D.SLOTS[L[L.length - 1][0]][1]) : P.none}</p></div>${!today && !st.off && dow(c.n) < 5 ? `<button class="btn sm" data-act="today">${P.today}</button>` : ''}</div><div class="tl" id="swipe">${rows}</div>${foot}`;
+  }
+  function weekGrid(mon, c) {
+    const P = T.plan, D5 = [0, 1, 2, 3, 4];
+    let g = '<span></span>' + D5.map((d) => `<button class="h${mon + d === c.n ? ' today' : ''}" data-act="goday" data-v="${mon + d}">${T.short[d]}<b class="num">${dateOf(mon + d).getUTCDate()}</b></button>`).join('');
+    G().slots.forEach((s) => {
+      g += `<span class="s num"><b>${D.SLOTS[s][0]}</b>${D.SLOTS[s][1]}</span>`;
+      D5.forEach((d) => {
+        const L = lessons(mon + d), i = L.findIndex((l) => l[0] === s), l = L[i];
+        if (!l) { g += '<span class="c"></span>'; return; }
+        const on = mon + d === c.n && from(l) <= c.m && c.m < to(l);
+        g += `<button class="c press${on ? ' on' : ''}" data-act="lesson" data-v="${mon + d}:${i}" aria-label="${T.days[d]}, ${D.SLOTS[s][0]}, ${T.subj[l[1]]}, ${where(l[2])}">${l[2] === D.LIB ? ic('home').replace(IC.home, 'M12 7c-2-1.700-4.700-2-8-2v13c3.300 0 6 .3 8 2 2-1.700 4.700-2 8-2V5c-3.300 0-6 .3-8 2zM12 7v13') : `<b class="num">${l[2]}</b>`}<span>${T.abbr[l[1]]}</span></button>`;
+      });
+    });
+    const total = D5.reduce((n, d) => n + lessons(mon + d).length, 0);
+    return `<div class="dh"><h2>${P.week(total)}</h2></div><div class="grid5">${g}</div>`;
+  }
+
+  /* ---------- 3. Xonalar ---------- */
+  function rooms() {
+    const X = T.rooms, R = roomDay(), s = st.slot === null || (R.live && st.slot < R.cur) ? R.cur : st.slot, d = R.d, free = freeAt(d, s), best = bestRoom(d, s);
+    const mine = lessons(R.n).find((l) => l[0] === s);
+    const uName = (no) => { const u = until(d, s, no); return u === END ? X.untilEnd : X.until(D.SLOTS[u][0]); };
+    const fl = st.floor === null ? (best ? best.r.floor : 1) : st.floor;
+    const info = !R.live ? (R.over ? X.overT : X.restT)(T.days[d]) : mine ? X.mine(where(mine[2])) : !R.running && s === R.cur ? X.brk(D.SLOTS[s][0]) : '';
+    const slots = D.SLOTS.map((t, i) => { const past = R.live && i < R.cur, isNow = R.running && i === R.cur; return `<button data-act="slot" data-v="${i}" class="${isNow ? 'now' : ''}" ${past ? 'disabled' : ''} aria-pressed="${i === s}">${isNow ? X.now : i > 3 ? T.mode.eve : T.para(i + 1)}<b class="num">${t[0]}</b>${past ? X.past : X.free(freeAt(d, i).length)}</button>`; }).join('');
+    const isBest = (r) => best && r.no === best.r.no && !mine;
+    const list = D.ROOMS.filter((r) => r.floor === fl).map((r) => ({ no: r.no, type: r.type, free: !busy(d, s, r.no), best: isBest(r) }));
+    const n = list.filter((r) => r.free).length;
+    return `<header class="head"><div class="grow"><h1>${X.title}</h1><p>${T.days[d]}, ${dm(R.n)}</p></div></header>
+      <div class="hs slots" role="group" aria-label="${X.slot}" id="slots">${slots}</div>
+      ${info ? `<p class="info">${info}</p>` : ''}
+      ${best && !mine ? `<button class="bestr press" data-act="room" data-v="${best.r.no}"><span class="l">${best.next ? X.best : X.longest}</span><span class="big num">${best.r.no}</span><span><b>${uName(best.r.no)}</b>${T.floor(best.r.floor)}${best.next ? '. ' + X.why(D.SLOTS[best.next[0]][0], where(best.next[2])) : ''}</span></button>` : ''}
+      <section class="bldg">${ISO.section({ floors: D.FLOORS, sel: fl, rooms: list })}
+        <div class="floors" role="group" aria-label="${X.floor}">${[...D.FLOORS].reverse().map((f) => `<button data-act="floor" data-v="${f}" aria-pressed="${f === fl}" aria-label="${T.floor(f)}"><b>${f}</b>${X.free(D.ROOMS.filter((r) => r.floor === f && !busy(d, s, r.no)).length)}</button>`).join('')}</div></section>
+      <section class="sec" style="margin-top:18px"><div class="sec-h"><h2>${T.floor(fl)}</h2><span>${X.count(n, list.length)}</span></div>
+        <div class="rl">${list.sort((a, b) => b.free - a.free).map((r) => { const u = until(d, s, r.no); return `<button class="press ${r.free ? '' : 'off'}" data-act="room" data-v="${r.no}"><b class="num">${r.no}</b><em>${r.free ? (u === END ? X.untilEnd : X.until(D.SLOTS[u][0])) : X.busy}</em>${X.types[r.type]}</button>`; }).join('')}</div></section>
+      <p class="note">${X.source}</p>`;
+  }
+
+  /* ---------- 4. Fokus ---------- */
+  const F = Object.assign({ state: 'idle', kind: 'focus', mins: 25, end: 0, left: 0, place: '' }, store.get('focus', {}));
+  const BREAK = { 15: 3, 25: 5, 50: 10 };
+  const fLeft = () => (F.state === 'run' ? Math.max(0, Math.ceil((F.end - Date.now()) / 1000)) : F.state === 'pause' ? F.left : F.mins * 60);
+  const fTotal = () => (F.kind === 'break' ? BREAK[F.mins] : F.mins) * 60;
+  const fDone = () => (F.state === 'done' ? F.mins : F.state === 'idle' ? 0 : Math.floor((fTotal() - fLeft()) / 60));
+  const fSave = () => store.set('focus', F);
+  const litWin = (f, i, cols, scale) => { const k = (f - 1) * cols + i, on = fDone() * (scale || 1); return k < Math.floor(on) ? 2 : k === Math.floor(on) && F.state === 'run' ? 3 : 0; };
+  const fmt = (s) => num(Math.floor(s / 60)) + ':' + num(s % 60);
+  function logFocus(m) { if (m < 1) return; const L = store.get('log', {}), k = now().n; L[k] = (L[k] || 0) + m; store.set('log', L); }
+  function fFinish() {
+    if (F.kind === 'break') { F.kind = 'focus'; F.state = 'idle'; } else { logFocus(F.mins); F.state = 'done'; }
+    fSave(); haptic('success');
+  }
+  function weekLog() { const L = store.get('log', {}), c = now(), mon = c.n - dow(c.n); return [0, 1, 2, 3, 4, 5, 6].map((d) => L[mon + d] || 0); }
+  function focusIso() {
+    const cols = F.mins / 5, brk = F.kind === 'break';
+    return ISO.tower({ W: 118, D: 62, FH: 23, cols, full: F.state === 'done' || brk, win: (f, i) => (brk || F.state === 'done' ? 2 : litWin(f, i, cols)) });
+  }
+  function focusSub() { const X = T.focus; return F.kind === 'break' ? X.brkX : F.state === 'idle' ? X.ready(F.mins) : F.state === 'done' ? X.doneX(F.mins) : X.lit(fDone(), F.mins); }
+  function focus() {
+    const X = T.focus, brk = F.kind === 'break', wk = weekLog(), sum = wk.reduce((a, b) => a + b, 0), td = dow(now().n);
+    const act = F.state === 'idle' ? `<div class="seg lens" role="group" aria-label="${X.len}">${[15, 25, 50].map((m) => `<button data-act="len" data-v="${m}" aria-pressed="${F.mins === m}">${m} ${X.min}</button>`).join('')}</div><div class="fbtn"><button class="btn pri" data-act="fstart">${X.start}</button></div>`
+      : F.state === 'done' ? `<div class="fbtn"><button class="btn sec" data-act="freset">${X.again}</button><button class="btn pri" data-act="fbreak">${X.brkGo(BREAK[F.mins])}</button></div>`
+        : `<div class="fbtn"><button class="btn sec" data-act="fstop">${X.stop}</button><button class="btn pri" data-act="fpause">${F.state === 'run' ? X.pause : X.resume}</button></div>`;
+    return `<div class="fx"><header class="head"><div class="grow"><h1>${brk ? X.brk : X.title}</h1><p>${X.sub}</p></div></header>
+      <div id="fiso">${focusIso()}</div>
+      ${F.state === 'done' ? `<h2 style="text-align:center;font-size:28px;margin:10px 0 6px">${X.doneT}</h2>` : `<div class="time num" id="ftime" role="timer">${fmt(fLeft())}</div>`}<p class="dim" id="fsub" style="text-align:center;font-size:14px">${focusSub()}</p>
+      ${F.place && !brk ? `<span class="chip place">${X.place(F.place)}</span>` : ''}${act}
+      <section class="week"><div class="sec-h" style="margin:0"><h2>${X.week}</h2><span>${X.total(sum)}</span></div><div class="cols">${wk.map((m, i) => `<div class="${i === td ? 'cur' : ''}"><span class="stack">${[0, 1, 2, 3, 4].map((k) => `<i class="${m > k * 25 ? 'on' : ''}"></i>`).join('')}</span>${T.short[i]}</div>`).join('')}</div><p class="note" style="margin-top:12px">${X.saved}</p></section></div>`;
+  }
+
+  /* ---------- 5. Profil ---------- */
+  function profile() {
+    const X = T.me, total = G().week.reduce((n, d) => n + d.length, 0), sum = weekLog().reduce((a, b) => a + b, 0);
+    return `<header class="head"><h1>${X.title}</h1></header>
+      <div class="me-card"><div class="idc-wrap">${idCard()}</div>${picker()}</div>
+      <div class="stats"><div><b class="num">${X.lessons(total)}</b>${X.stats[0]}</div><div><b>${T.dur(sum)}</b>${X.stats[1]}</div></div>
+      <div class="list">
+        <div class="row"><span>${X.lang}</span><div class="seg" role="group" aria-label="${X.lang}">${langSeg()}</div></div>
+        <div class="row"><span>${X.fx}<small>${X.fxX[st.fx]}</small></span><div class="seg" role="group" aria-label="${X.fx}">${['auto', '3d', '2d'].map((k, i) => `<button data-act="fx" data-v="${k}" aria-pressed="${st.fx === k}">${X.fxs[i]}</button>`).join('')}</div></div>
+        <button class="row" data-act="replay"><span>${X.replay}</span>${ic('turn')}</button>
+        <button class="row" data-act="edit"><span>${X.edit}</span>${ic('next')}</button>
+        <button class="row" data-act="site"><span>${X.site}<small>iusi.uz</small></span>${ic('out')}</button>
+        <div class="row"><span>${X.note}</span><span class="chip">${X.soon}</span></div>
+      </div><p class="note">${X.about}</p>`;
+  }
+  const langSeg = () => ['uz', 'ru'].map((l) => `<button data-act="lang" data-v="${l}" aria-pressed="${st.lang === l}">${l === 'uz' ? 'O‘z' : 'Рус'}</button>`).join('');
+
+  /* ---------- Pastki oyna ---------- */
+  function sheet() {
+    const s = st.sheet; if (!s) return '';
+    const head = (h, p) => `<div class="sh"><div><h2 id="sheetT">${h}</h2>${p ? `<p>${p}</p>` : ''}</div><button class="x press" data-act="close" aria-label="${T.close}">${ic('x')}</button></div>`;
+    if (s.type === 'edit') {
+      const c = (me.course.match(/\d/) || ['1'])[0];
+      return `${head(T.edit.title)}<div class="fld"><label for="iName">${T.edit.name}</label><input id="iName" maxlength="60" autocomplete="name" value="${esc(me.name)}"></div>
+        <div class="fld"><label>${T.edit.course}</label><div class="seg" id="iCourse">${[1, 2, 3, 4].map((n) => `<button data-act="course" data-v="${n}" aria-pressed="${+c === n}">${n}</button>`).join('')}</div></div>
+        <div class="fld"><label for="iGroup">${T.edit.group}</label><input id="iGroup" maxlength="48" value="${esc(me.group)}"></div>
+        <div class="two"><button class="btn sec" data-act="close">${T.cancel}</button><button class="btn pri" data-act="save">${T.save}</button></div>`;
+    }
+    if (s.type === 'lesson') {
+      const l = lessons(s.n)[s.i], f = D.floorOf(l[2]);
+      return `${head(T.subj[l[1]], T.days[dow(s.n)] + ', ' + dm(s.n) + ', ' + para(l))}<div class="where"><div>${roomBig(l[2])}<p><b class="num">${D.SLOTS[l[0]].join('–')}</b><br>${T.floor(f)}</p></div>${ISO.tower({ hot: f })}</div><p class="note" style="margin:0">${T.sample(G().name)}</p>`;
+    }
+    const X = T.rooms, r = D.ROOMS.find((x) => x.no === s.no), R = roomDay(), cur = st.tab === 2 && st.slot !== null && !(R.live && st.slot < R.cur) ? st.slot : R.cur, ok = !busy(R.d, cur, r.no), u = until(R.d, cur, r.no);
+    const name = D.SPECIAL[r.no] ? D.SPECIAL[r.no][st.lang === 'uz' ? 0 : 1] : X.types[r.type];
+    return `${head(name, T.days[R.d] + ', ' + dm(R.n))}<div class="where"><div><div class="big num">${r.no}</div><p><b>${ok ? (u === END ? X.untilEnd : X.until(D.SLOTS[u][0])) : X.busy}</b><br>${T.floor(r.floor)}</p></div>${ISO.tower({ hot: r.floor })}</div>
+      <div class="hrs" aria-label="${X.day}">${D.SLOTS.map((t, i) => { const b = busy(R.d, i, r.no); return `<div class="${b ? 'off' : ''} ${i === cur ? 'cur' : ''}"><span class="num">${t.join('–')}</span><span>${b ? X.busy : X.isFree}</span></div>`; }).join('')}</div>
+      ${ok && R.live && cur === R.cur ? `<button class="btn pri" data-act="fhere" data-v="${r.no}">${X.focus}</button>` : ''}`;
+  }
+  let opener = null;
+  function openSheet(s) { opener = document.activeElement; st.sheet = s; $('#sheet').innerHTML = sheet(); $('#sheet').scrollTop = 0; $('#sheets').classList.add('open'); haptic(); setTimeout(() => { const x = $('#sheet .x'); if (x) x.focus({ preventScroll: true }); }, 40); sync(); }
+  function closeSheet() { if (!st.sheet) return; st.sheet = null; $('#sheets').classList.remove('open'); if (opener && opener.isConnected) opener.focus({ preventScroll: true }); sync(); }
+
+  /* ---------- Chizish ---------- */
+  const VIEWS = [home, plan, rooms, focus, profile];
+  const pane = $('#pane');
+  function render(o) {
+    o = o || {};
+    const hs = $('#hs'), x = hs ? hs.scrollLeft : 0, sl = $('#slots'), sx = sl ? sl.scrollLeft : null, y = pane.scrollTop;
+    pane.classList.remove('swap');
+    pane.innerHTML = VIEWS[st.tab]();
+    if (o.swap) { void pane.offsetWidth; pane.classList.add('swap'); pane.scrollTop = 0; } else pane.scrollTop = y;
+    const h2 = $('#hs'); if (h2) { h2.style.scrollSnapType = 'none'; h2.scrollLeft = o.swap ? 0 : x; h2.style.scrollSnapType = ''; depth(); h2.addEventListener('scroll', depth, { passive: true }); }
+    const s2 = $('#slots'); if (s2) { const on = $('[aria-pressed=true]', s2); s2.scrollLeft = sx !== null ? sx : on ? on.offsetLeft - 18 : 0; }
+    dock(); sync();
+  }
+  function depth() {
+    const h = $('#hs'); if (!h) return;
+    const A = $$('article', h), w = A[0].offsetWidth + 12, max = h.scrollWidth - h.clientWidth;
+    A.forEach((a, i) => { const o = Math.max(-1, Math.min(1, (i * w - h.scrollLeft) / w)); a.style.setProperty('--o', o.toFixed(3)); a.style.setProperty('--a', Math.abs(o).toFixed(3)); });
+    if (h.scrollLeft >= max - 2 && A.length > 1) { const a = A[A.length - 1]; a.style.setProperty('--o', 0); a.style.setProperty('--a', 0); }
+    const k = h.scrollLeft >= max - 2 && max > 0 ? A.length - 1 : Math.round(h.scrollLeft / w);
+    $$('.dots button').forEach((b, i) => (i === k ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+  }
+  function dock() {
+    const d = $('#dock');
+    if (d.dataset.lang !== st.lang) { d.dataset.lang = st.lang; d.setAttribute('aria-label', T.nav); d.innerHTML = ['home', 'cal', 'door', 'time', 'user'].map((n, i) => `<button data-act="tab" data-v="${i}">${ic(n)}<span>${T.tabs[i]}</span></button>`).join(''); }
+    d.style.setProperty('--i', st.tab);
+    $$('button', d).forEach((b, i) => { if (i === st.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); b.classList.toggle('live', i === 3 && F.state === 'run'); });
+  }
+  let screen = '';
+  function show(id) { screen = id; $$('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('#dockWrap').classList.toggle('on', id === 'main'); sync(); }
+  function sync() { tgDo((t) => { if (st.sheet || (screen === 'main' && st.tab)) t.BackButton.show(); else t.BackButton.hide(); }); }
+  tgDo((t) => t.BackButton.onClick(() => (st.sheet ? closeSheet() : go(0))));
+  let tt = 0;
+  function toast(m) { const e = $('#toast'); e.firstElementChild.textContent = m; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2200); }
+  function go(i) { if (i === st.tab && screen === 'main') { pane.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; } st.tab = i; st.pick = st.back = false; if (i === 1) { st.off = 0; st.day = null; st.view = 0; } if (i === 2) { st.slot = st.floor = null; } haptic(); render({ swap: true }); }
+
+  /* ---------- Kirish sahnasi ---------- */
+  const gate = $('#gate'), canvas = $('#gateCanvas');
+  let g3 = null, timers = [], entering = false;
+  const after = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  function want3D() {
+    if (calm.matches || st.fx === '2d') return false;
+    if (st.fx === '3d') return true;
+    const n = navigator;
+    return !((n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 3) || (n.connection && n.connection.saveData));
+  }
+  function flat() {   // 2D ko‘rinish: xuddi shu fasad, eshiklar yon tomonga suriladi
+    const win = []; let s = 5;
+    for (let y = 0; y < 7; y++) for (const x of [-4, 44, 300, 348]) { s = (s * 73 + 41) % 97; win.push(`<rect x="${x}" y="${y * 74 - 8}" width="38" height="60" rx="2" fill="${s % 3 ? '#0E2147' : '#4C7DD0'}"/>`); }
+    return `<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="390" height="844" fill="#0A1530"/>${win.join('')}<rect x="98" width="194" height="470" fill="#1C3A75"/><rect x="132" y="262" width="126" height="208" fill="#DCE8FF"/><path d="M132 470l34-60h58l34 60z" fill="#8DB6FF"/><rect x="166" y="306" width="58" height="104" fill="#fff"/>
+      <svg x="132" y="262" width="126" height="208" viewBox="0 0 126 208"><g class="dl"><rect width="62" height="208" fill="#2E64C8"/><rect x="52" y="86" width="3" height="52" rx="1.5" fill="#DCE8FF"/></g><g class="dr"><rect x="64" width="62" height="208" fill="#2E64C8"/><rect x="71" y="86" width="3" height="52" rx="1.5" fill="#DCE8FF"/></g></svg>
+      <rect x="86" y="246" width="218" height="13" rx="2" fill="#2E64C8"/><rect x="94" y="258" width="202" height="3" fill="#DCE8FF"/><image href="assets/iusi-shield.png" x="153" y="138" width="84" height="84"/>
+      <path d="M0 470h390v374H0z" fill="#0B1835"/><path d="M132 470h126l64 160H68z" fill="#2E64C8" opacity=".35"/><path d="M0 470h390" stroke="#2E64C8" stroke-width="2"/>
+      ${[84, 278].map((x) => `<rect x="${x}" y="436" width="28" height="74" rx="4" fill="#2C539E"/><rect class="lamp" x="${x + 12}" y="450" width="4" height="44" rx="2"/>`).join('')}</svg>`;
+  }
+  function useFlat() { if (g3) { g3.destroy(); g3 = null; } canvas.classList.remove('on'); $('#gateFlat').innerHTML = flat(); }
+  function placeScene() { const c = $('.gate-card').getBoundingClientRect(), r = gate.getBoundingClientRect(); if (g3 && r.height && !entering) g3.ground(Math.max(0.4, Math.min(0.6, (c.top - r.top - 26) / r.height))); }
+  function drawGate() {
+    const X = T.gate;
+    $('#gateTop').innerHTML = `<div><h1>${X.title}</h1><p>${X.sub}</p></div><div class="seg" role="group" aria-label="${T.me.lang}">${langSeg()}</div>`;
+    $('#gateCard').innerHTML = idCard(); $('#gatePick').innerHTML = picker();
+    $('#gateAct').innerHTML = `<button class="btn pri" data-act="enter">${X.go}</button><button class="link" data-act="edit">${X.edit}</button>`;
+    $('#skip').textContent = X.skip; $('#hello').innerHTML = `<img src="assets/iusi-shield.png" alt=""><b>${X.hi}</b><span class="dim">${esc(me.name)}</span>`;
+    placeScene();
+  }
+  function startGate() {
+    clear(); entering = false; st.back = st.pick = false; closeSheet();
+    gate.className = 'scr gate build'; $('#gateFlat').innerHTML = '';
+    $$('.gate-card').forEach((e) => e.getAnimations().forEach((a) => a.cancel()));
+    $('#verdict').innerHTML = '';
+    drawGate(); show('gate');
+    if (want3D()) {
+      if (!g3) { try { g3 = window.IusiGate3D.create(freshCanvas(), 'assets/iusi-shield.png', { snow: [11, 0, 1].includes(dateOf(now().n).getUTCMonth()), onSlow: useFlat }); } catch (e) { g3 = null; } }
+      if (g3) { g3.reset(); placeScene(); g3.start(); $('#gateCanvas').classList.add('on'); } else useFlat();
+    } else useFlat();
+    after(1600, () => gate.classList.remove('build'));
+  }
+  function freshCanvas() { const old = $('#gateCanvas'), c = old.cloneNode(false); old.replaceWith(c); return c; }
+  function enter() {
+    if (entering) return; entering = true; clear();
+    haptic('medium'); st.pick = st.back = false;
+    $$('.picker', gate).forEach((p) => p.classList.remove('open')); $$('.idc', gate).forEach((c) => { c.classList.remove('back'); tilt(c, 0, 0); });
+    gate.classList.remove('build'); gate.classList.add('busy', 'scan1');
+    $('#verdict').innerHTML = ic('nfc') + `<span>${T.gate.check}</span>`;
+    after(720, () => { gate.classList.replace('scan1', 'scan2'); $('#verdict').innerHTML = ic('check') + `<span>${T.gate.ok}</span>`; haptic('success'); if (g3) g3.grant(); });
+    after(1150, () => {      // karta turniket o‘quvchisiga boradi
+      const c = $('.gate-card'), a = $('.idc-wrap', c).getBoundingClientRect(), r = gate.getBoundingClientRect(), p = g3 ? g3.reader() : { x: 0.75, y: 0.53 };
+      gate.classList.remove('scan2');
+      if (g3 || !calm.matches) {
+        const dx = r.left + p.x * r.width - (a.left + a.width / 2), dy = r.top + p.y * r.height - (a.top + a.height / 2);
+        c.style.transformOrigin = `50% ${a.height / 2}px`;
+        c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * 0.75}px, ${dy * 0.9 - 26}px) perspective(700px) rotateX(38deg) scale(.24)`, opacity: 1, offset: 0.72 }, { transform: `translate(${dx}px, ${dy}px) perspective(700px) rotateX(72deg) scale(.13)`, opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.45, 0, .2, 1)', fill: 'forwards' });
+      } else c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' });
+      gate.classList.add('scan2x');
+    });
+    after(1560, () => { gate.classList.add('go'); haptic('light'); if (g3) g3.open(); });
+    after(3330, () => gate.classList.add('hi'));
+    after(4500, finish);
+  }
+  function finish() {
+    clear(); entering = false; store.set('onboarded', 1);
+    st.tab = 0; render({ swap: true }); show('main');
+    setTimeout(() => { if (screen !== 'gate' && g3) { g3.destroy(); g3 = null; } }, 500);
+  }
+  function startDaily() {
+    $('#daily').innerHTML = ISO.tower({ win: () => 2, full: 1 }) + '<b>MyIUSI</b>'; show('daily');
+    after(calm.matches ? 300 : 1150, () => { clear(); render({ swap: true }); show('main'); });
+  }
+
+  /* ---------- 3D karta: barmoq ortidan egiladi ---------- */
+  function tilt(c, x, y) { c.style.setProperty('--ry', x * 24 + 'deg'); c.style.setProperty('--rx', -y * 18 + 'deg'); c.style.setProperty('--gx', x * 60); }
+  document.addEventListener('pointermove', (e) => {
+    if (g3 && screen === 'gate') { const r = gate.getBoundingClientRect(); g3.look(((e.clientX - r.left) / r.width - 0.5) * 1.4); }
+    const c = e.target.closest && e.target.closest('[data-tilt]'); if (!c || entering || calm.matches) return;
+    const r = c.parentElement.getBoundingClientRect(); c.classList.add('drag'); tilt(c, (e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5);
+  });
+  const settle = () => $$('[data-tilt].drag').forEach((c) => { c.classList.remove('drag'); tilt(c, 0, 0); });
+  ['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, settle));
+  document.addEventListener('pointerover', (e) => { if (!(e.target.closest && e.target.closest('[data-tilt]'))) settle(); });
+
+  /* ---------- Bosishlar ---------- */
+  const redrawCard = () => (screen === 'gate' ? drawGate() : render());
+  const ACT = {
+    tab: (v) => go(+v), close: closeSheet, enter, skip: finish, edit: () => openSheet({ type: 'edit' }), replay: startGate,
+    flip: () => { st.back = !st.back; haptic(); $$('.idc').forEach((c) => c.classList.toggle('back', st.back)); },
+    pick: () => { st.pick = !st.pick; haptic(); $$('.picker').forEach((p) => p.classList.toggle('open', st.pick)); setTimeout(placeScene, 320); },
+    avatar: (v) => { st.avatar = +v; st.pick = false; store.set('avatar', st.avatar); haptic(); redrawCard(); setTimeout(placeScene, 320); },
+    lang: (v) => { st.lang = v; T = window.IUSI_T[v]; store.set('lang', v); document.documentElement.lang = v; haptic(); redrawCard(); },
+    fx: (v) => { st.fx = v; store.set('fx', v); haptic(); render(); },
+    site: () => { const u = 'https://iusi.uz'; if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank', 'noopener'); },
+    dot: (v) => { const h = $('#hs'), a = $$('article', h); h.scrollTo({ left: +v * (a[0].offsetWidth + 12), behavior: calm.matches ? 'auto' : 'smooth' }); },
+    lesson: (v) => { const [n, i] = v.split(':').map(Number); openSheet({ type: 'lesson', n, i }); }, room: (v) => openSheet({ type: 'room', no: v }),
+    view: (v) => { st.view = +v; haptic(); render(); }, day: (v) => { st.day = +v; haptic(); render(); },
+    week: (v) => { st.off = Math.max(-8, Math.min(20, st.off + +v)); haptic(); render(); }, today: () => { st.off = 0; st.day = null; haptic(); render(); },
+    goday: (v) => { const c = now(), n = +v; st.tab = 1; st.view = 0; st.off = Math.round((n - dow(n) - (c.n - dow(c.n))) / 7); st.day = dow(n); haptic(); render({ swap: true }); },
+    slot: (v) => { st.slot = +v; st.floor = null; haptic(); render(); }, floor: (v) => { st.floor = +v; haptic(); render(); },
+    len: (v) => { F.mins = +v; fSave(); haptic(); render(); },
+    fstart: () => { Object.assign(F, { state: 'run', kind: 'focus', end: Date.now() + F.mins * 6e4 }); fSave(); haptic('medium'); render(); },
+    fpause: () => { if (F.state === 'run') { F.left = fLeft(); F.state = 'pause'; } else { F.end = Date.now() + F.left * 1000; F.state = 'run'; } fSave(); haptic(); render(); },
+    fstop: () => { if (F.kind === 'focus') logFocus(fDone()); Object.assign(F, { state: 'idle', kind: 'focus', place: '' }); fSave(); haptic(); render(); },
+    freset: () => { F.state = 'idle'; F.kind = 'focus'; fSave(); render(); },
+    fbreak: () => { Object.assign(F, { state: 'run', kind: 'break', end: Date.now() + BREAK[F.mins] * 6e4 }); fSave(); render(); },
+    fhere: (v) => { closeSheet(); if (F.state === 'idle' || F.state === 'done') Object.assign(F, { state: 'idle', kind: 'focus', place: v }); else F.place = v; fSave(); st.tab = 3; render({ swap: true }); },
+    course: (v, el) => { $$('button', el.parentElement).forEach((b) => b.setAttribute('aria-pressed', b === el)); },
+    save: () => {
+      const n = $('#iName').value.trim(), gr = $('#iGroup').value.trim(), c = $('#iCourse [aria-pressed=true]');
+      if (n) me.name = titleCase(n); if (gr) me.group = gr; me.course = c.dataset.v + '-kurs';
+      store.set('profile', { sig, data: { name: me.name, course: me.course, group: me.group } });
+      closeSheet(); redrawCard(); toast(T.edit.done); haptic('success');
+    }
+  };
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled && !(entering && b.dataset.act !== 'skip')) ACT[b.dataset.act](b.dataset.v, b); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSheet();
+    if (e.key === 'Tab' && st.sheet) { const f = $$('button, input', $('#sheet')), a = document.activeElement; if (e.shiftKey ? a === f[0] : a === f[f.length - 1]) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
+  });
+  $('#daily').addEventListener('click', () => { clear(); render({ swap: true }); show('main'); });
+  // Jadvalda kunlarni surib almashtirish
+  let sw = null;
+  pane.addEventListener('touchstart', (e) => { sw = e.target.closest('#swipe') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+  pane.addEventListener('touchend', (e) => {
+    if (!sw) return; const dx = e.changedTouches[0].clientX - sw[0], dy = e.changedTouches[0].clientY - sw[1]; sw = null;
+    if (Math.abs(dx) < 60 || Math.abs(dy) > 40) return;
+    let d = st.day + (dx < 0 ? 1 : -1); if (d > 4) { d = 0; st.off++; } if (d < 0) { d = 4; st.off--; } st.day = d; haptic(); render();
+  });
+  addEventListener('resize', placeScene);
+
+  /* ---------- Soat ---------- */
+  let lastM = now().m, lastDone = -1;
+  setInterval(() => {
+    if (F.state === 'run' && fLeft() <= 0) { fFinish(); if (screen === 'main') render(); return; }
+    if (screen !== 'main') return;
+    if (st.tab === 3 && F.state === 'run') { const t = $('#ftime'); if (t) t.textContent = fmt(fLeft()); if (fDone() !== lastDone) { lastDone = fDone(); $('#fiso').innerHTML = focusIso(); $('#fsub').textContent = focusSub(); } }
+    if (now().m !== lastM) { lastM = now().m; if (st.tab < 3 && !st.sheet) render(); }
+  }, 1000);
+
+  document.documentElement.lang = st.lang;
+  if (F.state === 'run' && fLeft() <= 0) fFinish();
+  render();
+  if (store.get('onboarded', 0)) startDaily(); else startGate();
+})();
