@@ -139,8 +139,33 @@ padding-bottom: calc(105px + env(safe-area-inset-bottom));
 - Xonalar’da tanlangan qavat ekranda bir joyda turadi, qavat almashganda bino lift kabi siljiydi.
 - **2D** ishlatiladi: karta tekshiruvida, WebGL yo‘q yoki telefon kuchsiz bo‘lsa, `prefers-reduced-motion` yoqilganda, yoki talaba Profil’da 2D’ni tanlasa.
 - Shrift `Manrope`. Ikonkalar bitta chiziqli SVG to‘plamdan (`IC`, `js/app.js`), emoji ishlatilmaydi.
-- Yorug‘ yuza `#DCE8FF` faqat tanlangan element va yongan derazalar uchun. Yashil faqat "ruxsat berildi" va tavsiya etilgan bo‘sh xona uchun.
+- Ichki almashtirgichlar (til, Kun/Hafta, 3D/2D) tanlanganda `#2E64C8` fon va oq matn. Yorug‘ yuza `#DCE8FF` faqat tanlangan kun, para, qavat va yongan derazalar uchun. Yashil faqat "ruxsat berildi" va tavsiya etilgan bo‘sh xona uchun.
 - Namuna ma’lumot ekranda "Namuna" deb yoziladi. O‘qituvchi ismlari `public/` ichiga qo‘yilmaydi.
+
+### Haqiqiy binodan olingan belgilar
+
+- Manba: `frames/` ichidagi 1, 2, 13 va 14-kadrlar. Rasm ilovaga qo‘yilmaydi, bino kod bilan chiziladi.
+- Ko‘cha tomoni chapdan o‘ngga: beton ramkali qanot, teshikli och panel, g‘isht ustunlar orasidagi uzun oynalar, gerb va universitet nomi yozilgan devor, romb panjara, qanotsimon ustun. Yon tomonda och panellar va tor derazalar, tomda yorug‘lik fonari.
+- Haqiqiy g‘isht va terrakota ranglari brend ko‘kining to‘q va och tuslariga o‘tkazilgan.
+- Kirish: teshikli panel tagida, ikki yonida panjarali dumaloq ustunlar, ustida qora soyabon, oynavand surma eshik. Ichkarida po‘lat ustunchali turniketlar, uchburchak panjarali yorug‘ ship, chapda yog‘och reyka, o‘ngda gerbli devor, to‘rida qabulxona. Manba: Akira yuborgan 16 kadr (5, 8 va 1, 2-kadrlar).
+- Tinch holatda eshik chapda, gerbli devor o‘ngda. Past ekranda kamera uzoqlashadi, gerb va nom sarlavha ostida to‘liq ko‘rinadi.
+- Soddalashtirilgan joylari: ustunli oynalar 3 qator (haqiqatda 4 ta), turniketlar 4 ta (haqiqatda 5 ta), zina past. Orqa fasad va `Xonalar`dagi xonalar joylashuvi sxema.
+- Kirishda kamera avval butun binoni ko‘rsatadi, keyin eshikka yaqinlashadi, ruxsatdan so‘ng zalga kiradi.
+
+### Izometrik bino: yorug‘lik va holatlar
+
+- Uch tomonlama yorug‘lik: tepa yuza eng och, chap yuza o‘rta, o‘ng yuza eng to‘q. Masalan bo‘sh xona: `#DCE8FF`, `#9DBDF5`, `#7399DC`.
+- Xona holati rangdan tashqari shakl bilan ham bildiriladi: bo‘sh xona ko‘tarilgan plita, band xona past va shtrixli, tanlangan xona yana ko‘tariladi va oq hoshiya oladi. Yonida "Bo‘sh / Band" izohi turadi.
+- Qavat raqami binoning chap devorida. Yuqori qavatlar xira siluet bo‘lib qoladi.
+
+### Barqarorlik
+
+- Tashqi shrift va skriptlar birinchi kadrni ushlab turmaydi (`preload`, `defer`), birinchi fon `#070D1A`.
+- WebGL uzilsa 2D sahna chiqadi. Tinch holatda sahna 30 kadrda chiziladi.
+- Kundalik kirish kuniga bir marta ko‘rsatiladi.
+- Fan va yo‘nalish nomlari `js/names.js` lug‘atidan olinadi, `data.js` dagi asl yozuv o‘zgartirilmaydi.
+- Guruh aniqlanmasa taxmin qilinmaydi, "Guruhni tanlang" chiqadi.
+- CSS yoki JS o‘zgarsa, `index.html` dagi `?v=` qiymati ham yangilanadi.
 
 ## 9. Tekshiruv ro‘yxati
 

@@ -5,14 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#070D1A" />
   <title>MyIUSI</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Birinchi kadr darhol to‘q ko‘k: tashqi shrift va skriptlar sahifani ushlab turmaydi -->
+  <style>html, body { background: #070D1A; } #boot { position: fixed; inset: 0; display: grid; place-items: center; background: #070D1A; } #boot img { width: 72px; height: 72px; opacity: .85; }</style>
+  <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
   <link rel="icon" href="assets/iusi-shield.png" />
-  <link rel="stylesheet" href="css/app.css?v=20261224b" />
+  <link rel="stylesheet" href="css/app.css?v=20261224i" />
 </head>
 <body>
+  <div id="boot"><img src="assets/iusi-shield.png" alt="" /></div>
   <div class="app-shell" id="app">
     <!-- 1. Kirish: 3D bino (js/gate3d.js) yoki 2D ko‘rinish, karta va tasdiqlash -->
     <section class="scr gate" id="gate">
@@ -45,11 +48,12 @@
     <div class="toast" id="toast" role="status"><span></span></div>
   </div>
 
-  <script src="js/data.js?v=20261224b"></script>
-  <script src="js/i18n.js?v=20261224b"></script>
-  <script src="js/avatars.js?v=20261224b"></script>
-  <script src="js/iso.js?v=20261224b"></script>
-  <script src="js/gate3d.js?v=20261224b"></script>
-  <script src="js/app.js?v=20261224b"></script>
+  <script defer src="js/data.js?v=20261224i"></script>
+  <script defer src="js/i18n.js?v=20261224i"></script>
+  <script defer src="js/avatars.js?v=20261224i"></script>
+  <script defer src="js/names.js?v=20261224i"></script>
+  <script defer src="js/iso.js?v=20261224i"></script>
+  <script defer src="js/gate3d.js?v=20261224i"></script>
+  <script defer src="js/app.js?v=20261224i"></script>
 </body>
 </html>

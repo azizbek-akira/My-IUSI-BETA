@@ -1,7 +1,7 @@
 /* MyIUSI Mini App: ekranlar va kirish ketma-ketligi. */
 (function () {
   'use strict';
-  const D = window.IUSI_DATA, ISO = window.IUSI_ISO, AV = window.IUSI_AVATARS;
+  const D = window.IUSI_DATA, ISO = window.IUSI_ISO, AV = window.IUSI_AVATARS, N = window.IUSI_NAMES;
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.platform !== 'unknown' ? window.Telegram.WebApp : null;
   const q = new URLSearchParams(location.search);
@@ -14,6 +14,7 @@
   const tgDo = (fn) => { try { if (tg) fn(tg); } catch (_) {} };
   tgDo((t) => { t.ready(); t.expand(); });
   tgDo((t) => { t.setHeaderColor('#070D1A'); t.setBackgroundColor('#070D1A'); });
+  tgDo((t) => { if (t.isVersionAtLeast('7.10')) t.setBottomBarColor('#070D1A'); });
   tgDo((t) => { if (t.isVersionAtLeast('7.7')) t.disableVerticalSwipes(); });
   const haptic = (k) => tgDo((t) => (k === 'success' ? t.HapticFeedback.notificationOccurred('success') : t.HapticFeedback.impactOccurred(k || 'light')));
 
@@ -23,8 +24,8 @@
   const saved = store.get('profile', null);
   const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
   const me = Object.assign({
-    name: q.get('name') || (tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : 'Azizbek Karimov'),
-    course: q.get('course') || '1-kurs', group: q.get('group') || '26-04 Axborot xavfsizligi'
+    name: q.get('name') || (tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : 'Talaba'),
+    course: q.get('course') || '1-kurs', group: q.get('group') || ''
   }, saved && saved.sig === sig ? saved.data : {});
   me.name = titleCase(me.name);
   const normGroup = (s) => String(s || '').toLowerCase().replace(/['‘ʻʼ’`]/g, '').replace(/\s+/g, ' ').trim();
@@ -34,28 +35,28 @@
     if (!target) return null;
     const exact = D.GROUP_LIST.find((g) => normGroup(g) === target);
     if (exact) return D.GROUPS[exact];
-    const part = D.GROUP_LIST.find((g) => normGroup(g).includes(target));
-    return part ? D.GROUPS[part] : null;
+    const part = D.GROUP_LIST.filter((g) => normGroup(g).includes(target));   // "26-01" kabi raqam bir nechta guruhda bor, taxmin qilinmaydi
+    return part.length === 1 ? D.GROUPS[part[0]] : null;
   };
   const isEve = () => { const g = findGroup(me.group); return g ? g.eve : /^\s*\d{2}K/i.test(me.group); };
-  const code = () => (me.group.match(/^\s*\d{2}K?-\d+/i) || [me.group])[0].trim();
-  const major = () => me.group.replace(/^\s*\d{2}K?-\d+\s*/i, '').replace(/\s*\(Kechki\)/i, '').trim();
-  const G = () => findGroup(me.group) || D.GROUPS[D.GROUP_LIST[0]];
+  const split = (g) => { const m = String(g).match(/^\s*(\d{2}K?-\d+)\s*(.*)$/i); return m ? [m[1], N.major(m[2].replace(/\s*\(Kechki\)/i, '').trim())] : ['', N.major(g)]; };
+  const major = () => split(me.group)[1];
+  const groupName = (g) => split(g).filter(Boolean).join(' ');
+  const known = () => !!findGroup(me.group);
+  // Guruh topilmasa begona jadval ko‘rsatilmaydi: bo‘sh hafta va "Guruhni tanlang"
+  const NONE = { name: '', eve: false, slots: [0, 1, 2, 3], week: [[], [], [], [], []] };
+  const G = () => findGroup(me.group) || NONE;
+  const groupLine = () => (known() ? groupName(me.group) : T.pickG.none);
   const matched = findGroup(me.group);
   if (matched) me.group = matched.name;
-  const subjText = (l) => D.SUBJECTS[l[1]] || '';
-  const abbrText = (l) => {
-    const s = subjText(l).replace(/[()]/g, '').trim();
-    const w = s.split(/\s+/).filter(Boolean);
-    if (!w.length) return '—';
-    return w[0].length > 9 ? w[0].slice(0, 8) + '…' : w[0];
-  };
-  const typeText = (l) => (l[3] ? String(l[3]).trim() : '');
+  const subjText = (l) => N.subject(D.SUBJECTS[l[1]]);
+  const abbrText = (l) => N.short(D.SUBJECTS[l[1]]);
+  const typeText = (l) => (l[3] ? N.type(String(l[3]).trim()) : '');
 
   /* ---------- Holat ---------- */
   const st = {
     tab: 0, lang: q.get('lang') === 'ru' || q.get('lang') === 'uz' ? q.get('lang') : store.get('lang', 'uz'), avatar: +store.get('avatar', 0) || 0, fx: store.get('fx', 'auto'),
-    view: 0, off: 0, day: null, slot: null, floor: null, sheet: null, wasFloor: undefined, wasSlot: null, back: false, pick: false, card: 0
+    view: 0, off: 0, day: null, slot: null, floor: null, sheet: null, wasFloor: undefined, wasSlot: null, back: false, pick: false, room: null
   };
   if (!AV[st.avatar]) st.avatar = 0;
   let T = window.IUSI_T[st.lang];
@@ -64,6 +65,7 @@
     door: 'M6 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15M3 20h18M14 12v1', time: 'M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 10v4l2.5 1.5M10 3h4',
     user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.900 7.500 5.500', x: 'M6 6l12 12M18 6L6 18', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
     check: 'M20 6L9 17l-5-5', turn: 'M20 11a8 8 0 0 0-14.500-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 4L20 15M20 20v-5h-5', out: 'M7 17L17 7M9 7h8v8', nfc: 'M6 16a8 8 0 0 1 0-8M9.500 14a4.500 4.500 0 0 1 0-4M14.500 10a4.500 4.500 0 0 1 0 4M18 8a8 8 0 0 1 0 8',
+    pen: 'M4 20l1-4.500L15.500 5a2.100 2.100 0 0 1 3.500 3L8.500 18.900zM13.500 7l3.500 3.500',
     globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3.500 6 3.500 9s-.5 6-3.500 9c-3-3-3.500-6-3.500-9s.5-6 3.500-9'
   };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
@@ -116,13 +118,13 @@
     return `<div class="idc${st.back ? ' back' : ''}" data-tilt><div class="idc-in">
       <i class="edge"></i><i class="edge"></i><i class="edge"></i>
       <div class="idc-face f"><div class="plate"></div>
-        <div class="lay top"><img src="assets/iusi-logo.jpg" alt=""><span>IUSI</span><span class="chip">${T.student}</span></div>
-        <div class="lay mid"><button class="ava press" data-act="pick" aria-label="${T.card.avatar}">${face()}<span class="ava-sw">${ic('turn')}</span></button>
-          <div class="who"><b>${esc(me.name)}</b><span>${esc(major() || T.major)}</span><div class="chips"><span class="chip">${esc(course)}</span><span class="chip">${esc(code())}</span><span class="chip">${mode}</span></div></div></div>
+        <div class="lay top"><img src="assets/iusi-logo-112.jpg" alt=""><span>IUSI</span><span class="chip">${T.student}</span></div>
+        <div class="lay mid"><button class="ava press" data-act="pick" aria-label="${T.card.avatar}">${face()}<span class="ava-sw">${ic('pen')}</span></button>
+          <div class="who"><b>${esc(me.name)}</b><span>${esc(known() ? major() : T.major)}</span><div class="chips"><span class="chip">${esc(course)}</span>${known() ? `<span class="chip">${esc(split(me.group)[0])}</span><span class="chip">${mode}</span>` : `<span class="chip">${T.pickG.none}</span>`}</div></div></div>
         <div class="lay low"><span class="num">ID 2604-819, ${T.card.idSample}</span><button class="turn press" data-act="flip" aria-label="${T.card.flip}">${ic('turn')}</button></div>
       </div>
       <div class="idc-face b"><div class="plate"></div>
-        <dl><div><dt>${T.card.group}</dt><dd>${esc(me.group)}</dd></div><div><dt>${T.card.course}</dt><dd>${esc(course)}</dd></div><div><dt>${T.card.shift}</dt><dd>${mode}</dd></div><div><dt>${T.card.id}</dt><dd class="num">2604-819, ${T.card.idSample}</dd></div></dl>
+        <dl><div><dt>${T.card.group}</dt><dd>${esc(groupLine())}</dd></div><div><dt>${T.card.course}</dt><dd>${esc(course)}</dd></div><div><dt>${T.card.shift}</dt><dd>${known() ? mode : '—'}</dd></div><div><dt>${T.card.id}</dt><dd class="num">2604-819, ${T.card.idSample}</dd></div></dl>
         <p>${T.card.demo}</p><button class="turn press" data-act="flip" aria-label="${T.card.flip}">${ic('turn')}</button>
       </div></div></div>`;
   }
@@ -136,12 +138,13 @@
   function lessonCard(l, o) {
     const fl = D.floorOf(l[2]), ty = typeText(l);
     return `<article class="${o.main ? 'main' : ''}"><button class="cover" data-act="lesson" data-v="${o.at}" aria-label="${esc(o.label)}: ${esc(subjText(l))}, ${esc(where(l[2]))}"></button>${fl ? ISO.tower({ hot: fl }) : ISO.tower({})}
-      <div class="k"><span>${o.label}${ty ? ' · ' + esc(ty) : ''}</span><span class="num">${D.SLOTS[l[0]].join('–')}</span></div><h3>${esc(subjText(l))}</h3>
+      <div class="k"><span>${o.label}${ty ? ' · ' + esc(ty) : ''}</span><span class="num">${D.SLOTS[l[0]].join('–')}</span></div><h3${subjText(l).length > 34 ? ' class="lg"' : ''}>${esc(subjText(l))}</h3>
       <div class="btm">${roomBig(l[2])}<div class="left">${T.floor(fl)}${o.note ? ', ' + o.note.toLowerCase() : ''}</div>${o.p === undefined ? '' : `<div class="bar"><i style="--p:${pct(o.p)}"></i></div>`}</div></article>`;
   }
   function home() {
     const H = T.home, s = heroState(), { c, L } = s, cards = [];
     const nd = nextDay(c.n);
+    if (!known()) cards.push(`<article class="main fcard">${ISO.tower({ win: (f, i) => ((f * 3 + i * 7) % 11 === 0 ? 1 : 0) })}<div class="k"><span>${T.pickG.k}</span></div><h3>${T.pickG.t}</h3><p class="pg">${T.pickG.x}</p><button class="btn lit btm" data-act="edit">${T.pickG.b}</button></article>`);
     if (s.now) cards.push(lessonCard(s.now, { main: 1, at: c.n + ':' + L.indexOf(s.now), label: H.now, note: H.left(to(s.now) - c.m), p: (c.m - from(s.now)) / (to(s.now) - from(s.now)) }));
     if (s.next) cards.push(lessonCard(s.next, { main: !s.now, at: c.n + ':' + L.indexOf(s.next), label: H.next, note: H.soon(from(s.next) - c.m), p: s.prev && !s.now ? (c.m - to(s.prev)) / (from(s.next) - to(s.prev)) : undefined }));
     if (!cards.length && nd) cards.push(lessonCard(lessons(nd)[0], { main: 1, at: nd + ':0', label: H.first(relDay(nd)) }));
@@ -152,20 +155,20 @@
       cards.push(`<article><div class="k"><span>${lab}</span></div><h3>${H.freeN(free.length)}</h3><div class="trio">${top.map((r) => { const u = until(R.d, R.cur, r.no); return `<button class="press" data-act="room" data-v="${r.no}"><b class="num">${r.no}</b>${u === END ? H.end : H.till(D.SLOTS[u][0])}</button>`; }).join('')}</div><button class="btn sm btm" data-act="tab" data-v="2">${H.freeB}</button></article>`);
     }
     const run = F.state === 'run' || F.state === 'pause';
-    cards.push(`<article class="fcard">${ISO.tower({ W: 100, win: (f, i) => (run ? litWin(f, i, 5, F.mins === 25 ? 1 : 25 / F.mins) : f < 3 || (f === 3 && i < 3) ? 2 : 0) })}<div class="k"><span>${H.focus}</span></div><h3 style="max-width:170px">${run ? H.running : H.focusT}</h3>${run ? '' : `<p class="note" style="margin-top:8px;max-width:120px">${H.focusS}</p>`}<button class="btn sm btm" data-act="tab" data-v="3">${run ? T.tabs[3] : H.focusB}</button></article>`);
+    cards.push(`<article class="fcard">${ISO.tower({ W: 88, D: 72, win: (f, i) => (run ? litWin(f, i, 5, F.mins === 25 ? 1 : 25 / F.mins) : f < 3 || (f === 3 && i < 3) ? 2 : 0) })}<div class="k"><span>${H.focus}</span></div><h3 style="max-width:170px">${run ? H.running : H.focusT}</h3>${run ? '' : `<p class="note" style="margin-top:8px;max-width:120px">${H.focusS}</p>`}<button class="btn sm btm" data-act="tab" data-v="3">${run ? T.tabs[3] : H.focusB}</button></article>`);
 
     const span = L.length ? to(L[L.length - 1]) - from(L[0]) : 1, big = s.prev && s.next && from(s.next) - to(s.prev) === 40;
-    const sum = !L.length ? H.off : s.now ? H.sum(L.length, D.SLOTS[L[L.length - 1][0]][1]) : s.next ? (s.prev ? (big ? H.big(s.rest) : H.brk(s.rest)) : H.sum(L.length, D.SLOTS[L[L.length - 1][0]][1])) : H.over;
+    const sum = !known() ? '' : !L.length ? H.off : s.now ? H.sum(L.length, D.SLOTS[L[L.length - 1][0]][1]) : s.next ? (s.prev ? (big ? H.big(s.rest) : H.brk(s.rest)) : H.sum(L.length, D.SLOTS[L[L.length - 1][0]][1])) : H.over;
     const strip = L.length ? `<div class="day">${L.map((l, i) => `<button data-act="lesson" data-v="${c.n}:${i}" class="${l === (s.now || s.next) ? 'hot' : ''}" aria-label="${D.SLOTS[l[0]][0]}, ${esc(subjText(l))}" style="flex:${to(l) - from(l)} 1 0;margin-right:${L[i + 1] ? pct((from(L[i + 1]) - to(l)) / span) : 0}"><i style="--p:${pct((c.m - from(l)) / (to(l) - from(l)))}"></i><span class="num">${D.SLOTS[l[0]][0]}</span></button>`).join('')}<s style="left:${pct((c.m - from(L[0])) / span)}"></s></div>` : '';
     const nl = nd && lessons(nd);
-    return `<header class="head"><button class="ava press" data-act="tab" data-v="4" aria-label="${T.tabs[4]}">${face()}</button><div class="grow"><h1>${H.hello(esc(me.name.split(' ')[0]))}</h1><p>${esc(me.group)}</p></div></header>
-      <section class="sec"><div class="sec-h"><h2>${H.pulse}</h2><span>${sum}</span></div>${strip}</section>
+    return `<header class="head"><button class="ava press" data-act="tab" data-v="4" aria-label="${T.tabs[4]}">${face()}</button><div class="grow"><h1>${H.hello(esc(me.name.split(' ')[0]))}</h1><p>${esc(groupLine())}</p></div></header>
+      ${known() ? `<section class="sec"><div class="sec-h"><h2>${H.pulse}</h2><span>${sum}</span></div>${strip}</section>` : ''}
       <section class="sec" style="margin-top:14px" aria-label="${H.cards}"><div class="hs" id="hs">${cards.join('')}</div><div class="dots">${cards.map((_, i) => `<button data-act="dot" data-v="${i}" aria-label="${i + 1}"><i></i></button>`).join('')}</div></section>
       <section class="bento">
         ${nl ? `<button class="wide press" data-act="goday" data-v="${nd}"><span><b>${nd === c.n + 1 ? H.tomorrow : H.after(T.days[dow(nd)])}</b><small>${H.afterN(nl.length, D.SLOTS[nl[0][0]][0], where(nl[0][2]))}</small></span>${ic('next')}</button>` : ''}
         <button class="tile press" data-act="tab" data-v="4"><i class="mini" aria-hidden="true"></i><b>${H.card}</b><small>${H.cardS}</small></button>
         <button class="tile press" data-act="site"><img class="site" src="assets/iusi-shield.png" alt=""><b>${H.site}</b><small>${H.siteS}</small></button>
-      </section><p class="note">${T.sample(G().name)}</p>`;
+      </section>${known() ? `<p class="note">${esc(T.sample(groupName(G().name)))}</p>` : ''}`;
   }
 
   /* ---------- 2. Jadval ---------- */
@@ -177,9 +180,10 @@
   function plan() {
     const P = T.plan, { c, mon, n } = planDay(), fri = mon + 4;
     const a = dateOf(mon), b = dateOf(fri), range = a.getUTCMonth() === b.getUTCMonth() ? T.date(a.getUTCDate() + '–' + b.getUTCDate(), T.months[a.getUTCMonth()]) : T.date(a.getUTCDate(), T.months[a.getUTCMonth()].slice(0, 3)) + ' – ' + T.date(b.getUTCDate(), T.months[b.getUTCMonth()].slice(0, 3));
-    const head = `<header class="head"><div class="grow"><h1>${P.title}</h1><p>${esc(me.group)}</p></div><div class="seg" role="group" aria-label="${P.view}">${P.views.map((v, i) => `<button data-act="view" data-v="${i}" aria-pressed="${st.view === i}">${v}</button>`).join('')}</div></header>
+    const head = `<header class="head"><div class="grow"><h1>${P.title}</h1><p>${esc(groupLine())}</p></div><div class="seg" role="group" aria-label="${P.view}">${P.views.map((v, i) => `<button data-act="view" data-v="${i}" aria-pressed="${st.view === i}">${v}</button>`).join('')}</div></header>
       <div class="wk"><div><button class="arrow" data-act="week" data-v="-1" aria-label="${P.prev}">${ic('prev')}</button><span>${range}</span><button class="arrow" data-act="week" data-v="1" aria-label="${P.nextW}">${ic('next')}</button></div>${st.off ? `<button class="btn sm" style="width:auto" data-act="today">${P.thisWeek}</button>` : ''}</div>`;
-    const foot = `<p class="note">${T.sample(G().name)}</p>`;
+    const foot = `<p class="note">${esc(T.sample(groupName(G().name)))}</p>`;
+    if (!known()) return `<header class="head"><div class="grow"><h1>${P.title}</h1><p>${T.pickG.none}</p></div></header><div class="empty" style="margin-top:18px">${ISO.tower({ win: (f, i) => ((f * 3 + i * 7) % 11 === 0 ? 1 : 0) })}<h3>${T.pickG.t}</h3><p>${T.pickG.x}</p><button class="btn pri" style="margin-top:18px" data-act="edit">${T.pickG.b}</button></div>`;
     if (st.view) return head + weekGrid(mon, c) + foot;
 
     const days = [0, 1, 2, 3, 4].map((d) => { const k = mon + d, L = lessons(k); return `<button data-act="day" data-v="${d}" class="${k === c.n ? 'today' : ''}" aria-pressed="${st.day === d}" aria-label="${T.days[d]}, ${dm(k)}, ${L.length ? P.count(L.length) : P.none}">${T.short[d]}<b class="num">${dateOf(k).getUTCDate()}</b><em>${'<i></i>'.repeat(L.length)}</em></button>`; }).join('');
@@ -240,10 +244,11 @@
       <div class="hs slots" role="group" aria-label="${X.slot}" id="slots">${slots}</div>
       ${info ? `<p class="info">${info}</p>` : ''}
       ${best && !mine ? `<button class="bestr press" data-act="room" data-v="${best.r.no}"><span class="l">${best.next ? X.best : X.longest}</span><span class="big num">${best.r.no}</span><span><b>${uName(best.r.no)}</b>${T.floor(best.r.floor)}${best.next ? '. ' + X.why(D.SLOTS[best.next[0]][0], where(best.next[2])) : ''}</span></button>` : ''}
-      <section class="bldg">${ISO.section({ floors: D.FLOORS, sel: fl, rooms: list, from, move })}
+      <section class="bldg">${ISO.section({ floors: D.FLOORS, sel: fl, rooms: list, from, move, picked: st.room })}
+        <p class="lgd"><span><i></i>${X.isFree}</span><span><i class="b"></i>${X.busy}</span>${best && !mine ? `<span><i class="g"></i>${best.next ? X.best : X.longest}</span>` : ''}</p>
         <div class="floors" role="group" aria-label="${X.floor}">${[...D.FLOORS].reverse().map((f) => `<button data-act="floor" data-v="${f}" aria-pressed="${f === fl}" aria-label="${T.floor(f)}"><b>${f}</b>${X.free(D.ROOMS.filter((r) => r.floor === f && !busy(d, s, r.no)).length)}</button>`).join('')}</div></section>
       <section class="sec" style="margin-top:18px"><div class="sec-h"><h2>${T.floor(fl)}</h2><span>${X.count(n, list.length)}</span></div>
-        <div class="rl">${list.sort((a, b) => b.free - a.free).map((r) => { const u = until(d, s, r.no); return `<button class="press ${r.free ? '' : 'off'}" data-act="room" data-v="${r.no}"><b class="num">${r.no}</b><em>${r.free ? (u === END ? X.untilEnd : X.until(D.SLOTS[u][0])) : X.busy}</em>${X.types[r.type]}</button>`; }).join('')}</div></section>
+        <div class="rl">${list.sort((a, b) => b.free - a.free).map((r) => { const u = until(d, s, r.no); return `<button class="press ${r.free ? '' : 'off'}${st.room === r.no ? ' sel' : ''}" data-act="room" data-v="${r.no}"><b class="num">${r.no}</b><em>${r.free ? (u === END ? X.untilEnd : X.until(D.SLOTS[u][0])) : X.busy}</em>${X.types[r.type]}</button>`; }).join('')}</div></section>
       <p class="note">${X.source}</p>`;
   }
 
@@ -264,7 +269,7 @@
   function weekLog() { const L = store.get('log', {}), c = now(), mon = c.n - dow(c.n); return [0, 1, 2, 3, 4, 5, 6].map((d) => L[mon + d] || 0); }
   function focusIso() {
     const cols = F.mins / 5, brk = F.kind === 'break';
-    return ISO.tower({ W: 118, D: 62, FH: 23, cols, full: F.state === 'done' || brk, win: (f, i) => (brk || F.state === 'done' ? 2 : litWin(f, i, cols)) });
+    return ISO.tower({ W: 104, D: 76, FH: 23, cols, full: F.state === 'done' || brk, win: (f, i) => (brk || F.state === 'done' ? 2 : litWin(f, i, cols)) });
   }
   const glow = () => (F.kind === 'break' || F.state === 'done' ? 1 : (0.18 + 0.82 * fDone() / F.mins).toFixed(2));
   function focusSub() { const X = T.focus; return F.kind === 'break' ? X.brkX : F.state === 'idle' ? X.ready(F.mins) : F.state === 'done' ? X.doneX(F.mins) : X.lit(fDone(), F.mins); }
@@ -283,9 +288,9 @@
   /* ---------- 5. Profil ---------- */
   function profile() {
     const X = T.me, total = G().week.reduce((n, d) => n + d.length, 0), sum = weekLog().reduce((a, b) => a + b, 0);
-    return `<header class="head"><div class="grow"><h1>${X.title}</h1><p>${esc(me.group)}</p></div></header>
+    return `<header class="head"><div class="grow"><h1>${X.title}</h1><p>${esc(groupLine())}</p></div></header>
       <div class="me-card"><div class="idc-wrap">${idCard()}</div>${picker()}</div>
-      <div class="stats"><div><b class="num">${X.lessons(total)}</b>${X.stats[0]}</div><div><b>${T.dur(sum)}</b>${X.stats[1]}</div></div>
+      <div class="stats"><div><b class="num">${known() ? X.lessons(total) : '—'}</b>${X.stats[0]}</div><div><b>${T.dur(sum)}</b>${X.stats[1]}</div></div>
       <div class="list">
         <div class="row"><span>${X.lang}</span><div class="seg" role="group" aria-label="${X.lang}">${langSeg()}</div></div>
         <div class="row"><span>${X.fx}<small>${X.fxX[st.fx]}</small></span><div class="seg" role="group" aria-label="${X.fx}">${['auto', '3d', '2d'].map((k, i) => `<button data-act="fx" data-v="${k}" aria-pressed="${st.fx === k}">${X.fxs[i]}</button>`).join('')}</div></div>
@@ -305,12 +310,12 @@
       const c = (me.course.match(/\d/) || ['1'])[0];
       return `${head(T.edit.title)}<div class="fld"><label for="iName">${T.edit.name}</label><input id="iName" maxlength="60" autocomplete="name" value="${esc(me.name)}"></div>
         <div class="fld"><label>${T.edit.course}</label><div class="seg" id="iCourse">${[1, 2, 3, 4].map((n) => `<button data-act="course" data-v="${n}" aria-pressed="${+c === n}">${n}</button>`).join('')}</div></div>
-        <div class="fld"><label for="iGroup">${T.edit.group}</label><select id="iGroup">${D.GROUP_LIST.map((g) => `<option value="${esc(g)}"${g === G().name ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
+        <div class="fld"><label for="iGroup">${T.edit.group}</label><select id="iGroup">${known() ? '' : `<option value="" selected>${T.pickG.t}</option>`}${[false, true].map((e) => `<optgroup label="${T.mode[e ? 'eve' : 'day']}">${D.GROUP_LIST.filter((g) => D.GROUPS[g].eve === e).map((g) => `<option value="${esc(g)}"${g === G().name ? ' selected' : ''}>${esc(groupName(g))}</option>`).join('')}</optgroup>`).join('')}</select></div>
         <div class="two"><button class="btn sec" data-act="close">${T.cancel}</button><button class="btn pri" data-act="save">${T.save}</button></div>`;
     }
     if (s.type === 'lesson') {
       const l = lessons(s.n)[s.i], f = D.floorOf(l[2]), ty = typeText(l);
-      return `${head(esc(subjText(l)), T.days[dow(s.n)] + ', ' + dm(s.n) + ', ' + para(l) + (ty ? ' · ' + esc(ty) : ''))}<div class="where"><div>${roomBig(l[2])}<p><b class="num">${D.SLOTS[l[0]].join('–')}</b><br>${T.floor(f)}</p></div>${f ? ISO.tower({ hot: f }) : ISO.tower({})}</div><p class="note" style="margin:0">${esc(T.sample(G().name))}</p>`;
+      return `${head(esc(subjText(l)), T.days[dow(s.n)] + ', ' + dm(s.n) + ', ' + para(l) + (ty ? ' · ' + esc(ty) : ''))}<div class="where"><div>${roomBig(l[2])}<p><b class="num">${D.SLOTS[l[0]].join('–')}</b><br>${T.floor(f)}</p></div>${f ? ISO.tower({ hot: f }) : ISO.tower({})}</div><p class="note" style="margin:0">${esc(T.sample(groupName(G().name)))}</p>`;
     }
     const X = T.rooms, r = D.ROOMS.find((x) => x.no === s.no), R = roomDay(), cur = st.tab === 2 && st.slot !== null && !(R.live && st.slot < R.cur) ? st.slot : R.cur, ok = !busy(R.d, cur, r.no), u = until(R.d, cur, r.no);
     const name = D.SPECIAL[r.no] ? D.SPECIAL[r.no][st.lang === 'uz' ? 0 : 1] : X.types[r.type];
@@ -328,8 +333,10 @@
   function render(o) {
     o = o || {};
     const hs = $('#hs'), x = hs ? hs.scrollLeft : 0, sl = $('#slots'), sx = sl ? sl.scrollLeft : null, y = pane.scrollTop;
+    const a = pane.contains(document.activeElement) ? document.activeElement.dataset : null;
     pane.classList.remove('swap');
     pane.innerHTML = VIEWS[st.tab]();
+    if (a && a.act && !o.swap) { const b = $$(`[data-act="${a.act}"]`, pane).find((e) => e.dataset.v === a.v); if (b) b.focus({ preventScroll: true }); }
     if (o.swap) { void pane.offsetWidth; pane.classList.add('swap'); pane.scrollTop = 0; } else pane.scrollTop = y;
     const h2 = $('#hs'); if (h2) { h2.style.scrollSnapType = 'none'; h2.scrollLeft = o.swap ? 0 : x; h2.style.scrollSnapType = ''; depth(); h2.addEventListener('scroll', depth, { passive: true }); }
     const s2 = $('#slots'); if (s2) { const on = $('[aria-pressed=true]', s2); s2.scrollLeft = sx !== null ? sx : on ? on.offsetLeft - 18 : 0; }
@@ -350,15 +357,15 @@
     $$('button', d).forEach((b, i) => { if (i === st.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); b.classList.toggle('live', i === 3 && F.state === 'run'); });
   }
   let screen = '';
-  function show(id) { screen = id; $$('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('#dockWrap').classList.toggle('on', id === 'main'); sync(); }
+  function show(id) { screen = id; const b = $('#boot'); if (b) b.remove(); $$('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('#dockWrap').classList.toggle('on', id === 'main'); sync(); }
   function sync() { tgDo((t) => { if (st.sheet || (screen === 'main' && st.tab)) t.BackButton.show(); else t.BackButton.hide(); }); }
   tgDo((t) => t.BackButton.onClick(() => (st.sheet ? closeSheet() : go(0))));
   let tt = 0;
   function toast(m) { const e = $('#toast'); e.firstElementChild.textContent = m; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2200); }
-  function go(i) { if (i === st.tab && screen === 'main') { pane.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; } st.tab = i; st.pick = st.back = false; if (i === 1) { st.off = 0; st.day = null; st.view = 0; } if (i === 2) { st.slot = st.floor = st.wasSlot = null; st.wasFloor = undefined; } haptic(); render({ swap: true }); }
+  function go(i) { if (i === st.tab && screen === 'main') { pane.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; } st.tab = i; st.pick = st.back = false; if (i === 1) { st.off = 0; st.day = null; st.view = 0; } if (i === 2) { st.slot = st.floor = st.wasSlot = null; st.wasFloor = undefined; st.room = null; } haptic(); render({ swap: true }); }
 
   /* ---------- Kirish sahnasi ---------- */
-  const gate = $('#gate'), canvas = $('#gateCanvas');
+  const gate = $('#gate');
   let g3 = null, timers = [], entering = false;
   const after = (ms, fn) => timers.push(setTimeout(fn, ms));
   const clear = () => { timers.forEach(clearTimeout); timers = []; };
@@ -369,16 +376,24 @@
     return !((n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 3) || (n.connection && n.connection.saveData));
   }
   function flat() {   // 2D ko‘rinish: xuddi shu fasad, eshiklar yon tomonga suriladi
-    const win = []; let s = 5;
-    for (let y = 0; y < 7; y++) for (const x of [-4, 44, 300, 348]) { s = (s * 73 + 41) % 97; win.push(`<rect x="${x}" y="${y * 74 - 8}" width="38" height="60" rx="2" fill="${s % 3 ? '#0E2147' : '#4C7DD0'}"/>`); }
-    return `<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="390" height="844" fill="#0A1530"/>${win.join('')}<rect x="98" width="194" height="470" fill="#1C3A75"/><rect x="132" y="262" width="126" height="208" fill="#DCE8FF"/><path d="M132 470l34-60h58l34 60z" fill="#8DB6FF"/><rect x="166" y="306" width="58" height="104" fill="#fff"/>
-      <svg x="132" y="262" width="126" height="208" viewBox="0 0 126 208"><g class="dl"><rect width="62" height="208" fill="#2E64C8"/><rect x="52" y="86" width="3" height="52" rx="1.5" fill="#DCE8FF"/></g><g class="dr"><rect x="64" width="62" height="208" fill="#2E64C8"/><rect x="71" y="86" width="3" height="52" rx="1.5" fill="#DCE8FF"/></g></svg>
-      <rect x="86" y="246" width="218" height="13" rx="2" fill="#2E64C8"/><rect x="94" y="258" width="202" height="3" fill="#DCE8FF"/><image href="assets/iusi-shield.png" x="153" y="138" width="84" height="84"/>
-      <path d="M0 470h390v374H0z" fill="#0B1835"/><path d="M132 470h126l64 160H68z" fill="#2E64C8" opacity=".35"/><path d="M0 470h390" stroke="#2E64C8" stroke-width="2"/>
-      ${[84, 278].map((x) => `<rect x="${x}" y="436" width="28" height="74" rx="4" fill="#2C539E"/><rect class="lamp" x="${x + 12}" y="450" width="4" height="44" rx="2"/>`).join('')}</svg>`;
+    let s = 5; const on = () => { s = (s * 73 + 41) % 97; return s % 3 ? '#0E2147' : '#4C7DD0'; }, R = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+    // Chapdan o‘ngga: g‘isht chet, teshikli panel (tagida eshik), uzun oynalar, gerbli devor, romb panjara
+    let b = R(0, 0, 12, 470, '#1D3570') + R(12, 0, 150, 312, '#33528F') + `<rect x="12" width="150" height="312" fill="url(#perf)"/>` + R(162, 0, 92, 470, '#1D3570');
+    for (const x of [170, 199, 228]) { for (let y = -8; y < 300; y += 52) b += R(x, y, 9, 49, on()) + R(x + 10, y, 9, 49, on()); b += R(x + 4, 350, 11, 106, '#4C7DD0'); }
+    b += R(254, 0, 112, 470, '#24478A') + `<path d="M254 120h112M254 300h112M254 372h112" stroke="#122852" stroke-width="2"/><path d="M254 253h112M254 360h112M254 424h112" stroke="#DCE8FF" stroke-width="2"/>` + R(366, 0, 24, 470, '#2C539E');
+    for (let y = -10; y < 470; y += 40) b += `<path d="M368 ${y}l22 40M390 ${y}l-22 40" stroke="#0E1B3C" stroke-width="4"/>`;
+    const slat = (x) => { let c = R(x, 340, 20, 130, '#0C1733'); for (let k = 0; k < 5; k++) c += R(x + 1 + k * 4, 340, 2, 130, '#A9C8FF'); return c + R(x - 1, 340, 22, 4, '#DCE8FF') + R(x - 1, 400, 22, 3, '#DCE8FF') + R(x - 1, 466, 22, 4, '#DCE8FF'); };
+    return `<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="perf" width="12" height="10" patternUnits="userSpaceOnUse"><path d="M3 2h6L6 7z" fill="#1B3166"/></pattern></defs><rect width="390" height="844" fill="#0A1530"/>${b}
+      <image href="assets/iusi-shield.png" x="272" y="170" width="76" height="76"/><g fill="#fff" font-family="Manrope, system-ui, sans-serif" font-weight="800" font-size="11" text-anchor="middle"><text x="310" y="268">XALQARO IJTIMOIY</text><text x="310" y="281">INNOVATSIYALAR</text><text x="310" y="294">UNIVERSITETI</text></g>
+      ${R(12, 340, 150, 130, '#1E3F80')}<path d="M48 470l20-46h38l20 46z" fill="#5E8BDD"/>${R(66, 392, 42, 32, '#DCE8FF')}${[52, 68, 100, 116].map((x) => R(x, 432, 6, 34, '#A9C8FF')).join('')}
+      <svg x="47" y="352" width="80" height="118" viewBox="0 0 80 118"><g class="dl"><rect width="39.500" height="118" fill="#2E64C8" opacity=".88"/><rect x="37" width="2.500" height="118" fill="#DCE8FF"/></g><g class="dr"><rect x="40.500" width="39.500" height="118" fill="#2E64C8" opacity=".88"/><rect x="40.500" width="2.500" height="118" fill="#DCE8FF"/></g></svg>
+      ${R(12, 340, 35, 130, '#2A4F98')}${R(127, 340, 35, 130, '#2A4F98')}${[46, 126].map((x) => R(x, 340, 3, 130, '#0C1733')).join('')}${slat(2)}${slat(152)}
+      ${R(0, 322, 254, 16, '#0C1733')}${R(14, 338, 146, 3, '#DCE8FF')}
+      <path d="M0 470h390v374H0z" fill="#0B1835"/><path d="M47 470h80l60 170H-13z" fill="#2E64C8" opacity=".35"/><path d="M0 470h390" stroke="#2E64C8" stroke-width="2"/>${R(0, 470, 184, 7, '#4C69A6')}${R(0, 477, 196, 7, '#33508C')}
+      <rect class="lamp" x="67" y="438" width="8" height="3" rx="1.500"/><rect class="lamp" x="99" y="438" width="8" height="3" rx="1.500"/></svg>`;
   }
-  function useFlat() { if (g3) { g3.destroy(); g3 = null; } canvas.classList.remove('on'); $('#gateFlat').innerHTML = flat(); }
-  function placeScene() { const c = $('.gate-card').getBoundingClientRect(), r = gate.getBoundingClientRect(); if (g3 && r.height && !entering) g3.ground(Math.max(0.4, Math.min(0.6, (c.top - r.top - 26) / r.height))); }
+  function useFlat() { if (g3) { g3.destroy(); g3 = null; } $('#gateCanvas').classList.remove('on'); $('#gateFlat').innerHTML = flat(); }
+  function placeScene() { const c = $('.gate-card').getBoundingClientRect(), r = gate.getBoundingClientRect(); if (g3 && r.height && !entering) g3.ground(Math.max(0.4, Math.min(0.6, (c.top - r.top - 10) / r.height)), $('#gateTop').getBoundingClientRect().bottom - r.top + 8); }
   function drawGate() {
     const X = T.gate;
     $('#gateTop').innerHTML = `<div><h1>${X.title}</h1><p>${X.sub}</p></div><div class="seg" role="group" aria-label="${T.me.lang}">${langSeg()}</div>`;
@@ -394,7 +409,7 @@
     $('#verdict').innerHTML = '';
     drawGate(); show('gate');
     if (want3D()) {
-      if (!g3) { try { g3 = window.IusiGate3D.create(freshCanvas(), 'assets/iusi-shield.png', { snow: [11, 0, 1].includes(dateOf(now().n).getUTCMonth()), onSlow: useFlat }); } catch (e) { g3 = null; } }
+      if (!g3) { try { g3 = window.IusiGate3D.create(freshCanvas(), 'assets/iusi-shield.png', { snow: [11, 0, 1].includes(dateOf(now().n).getUTCMonth()), onFail: useFlat }); } catch (e) { g3 = null; } }
       if (g3) { g3.reset(); placeScene(); g3.start(); $('#gateCanvas').classList.add('on'); } else useFlat();
     } else useFlat();
     after(1600, () => gate.classList.remove('build'));
@@ -408,7 +423,7 @@
     $('#verdict').innerHTML = ic('nfc') + `<span>${T.gate.check}</span>`;
     after(720, () => { gate.classList.replace('scan1', 'scan2'); $('#verdict').innerHTML = ic('check') + `<span>${T.gate.ok}</span>`; haptic('success'); if (g3) g3.grant(); });
     after(1150, () => {      // karta turniket o‘quvchisiga boradi
-      const c = $('.gate-card'), a = $('.idc-wrap', c).getBoundingClientRect(), r = gate.getBoundingClientRect(), p = g3 ? g3.reader() : { x: 0.75, y: 0.53 };
+      const c = $('.gate-card'), a = $('.idc-wrap', c).getBoundingClientRect(), r = gate.getBoundingClientRect(), p = g3 ? g3.reader() : { x: 0.26, y: 0.53 };
       gate.classList.remove('scan2');
       if (g3 || !calm.matches) {
         const dx = r.left + p.x * r.width - (a.left + a.width / 2), dy = r.top + p.y * r.height - (a.top + a.height / 2);
@@ -422,11 +437,13 @@
     after(4500, finish);
   }
   function finish() {
-    clear(); entering = false; store.set('onboarded', 1);
+    clear(); entering = false; store.set('onboarded', 1); store.set('day', now().n);
     st.tab = 0; render({ swap: true }); show('main');
     setTimeout(() => { if (screen !== 'gate' && g3) { g3.destroy(); g3 = null; } }, 500);
   }
   function startDaily() {
+    if (store.get('day', 0) === now().n) { show('main'); return; }     // kuniga bir marta
+    store.set('day', now().n);
     $('#daily').innerHTML = ISO.tower({ win: () => 2, full: 1 }) + `<div><b>MyIUSI</b><span>${T.home.hello(esc(me.name.split(' ')[0]))}</span></div>`; show('daily');
     after(calm.matches ? 300 : 1150, () => { leaveDaily(); });
   }
@@ -454,7 +471,10 @@
     fx: (v) => { st.fx = v; store.set('fx', v); haptic(); render(); },
     site: () => { const u = 'https://iusi.uz'; if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank', 'noopener'); },
     dot: (v) => { const h = $('#hs'), a = $$('article', h); h.scrollTo({ left: +v * (a[0].offsetWidth + 12), behavior: calm.matches ? 'auto' : 'smooth' }); },
-    lesson: (v) => { const [n, i] = v.split(':').map(Number); openSheet({ type: 'lesson', n, i }); }, room: (v) => openSheet({ type: 'room', no: v }),
+    lesson: (v) => { const [n, i] = v.split(':').map(Number); openSheet({ type: 'lesson', n, i }); }, room: (v) => {
+      if (st.tab === 2 && screen === 'main') { st.room = v; const f = D.floorOf(v); if (!$(`.rl [data-v="${v}"]`)) { st.floor = f; render(); } $$('.rm, .rl button').forEach((e) => e.classList.toggle('sel', e.dataset.v === v)); }
+      openSheet({ type: 'room', no: v });
+    },
     view: (v) => { st.view = +v; haptic(); render(); }, day: (v) => { st.day = +v; haptic(); render(); },
     week: (v) => { st.off = Math.max(-8, Math.min(20, st.off + +v)); haptic(); render(); }, today: () => { st.off = 0; st.day = null; haptic(); render(); },
     goday: (v) => { const c = now(), n = +v; st.tab = 1; st.view = 0; st.off = Math.round((n - dow(n) - (c.n - dow(c.n))) / 7); st.day = dow(n); haptic(); render({ swap: true }); },
