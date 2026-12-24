@@ -21,6 +21,8 @@
       --text-muted: #94A3B8;
       --glass: rgba(255, 255, 255, 0.08);
       --glass-border: rgba(255, 255, 255, 0.14);
+      --safe-top: calc(var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px));
+      --safe-bottom: var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
     }
 
     * {
@@ -51,6 +53,7 @@
                   radial-gradient(circle at 15% 80%, rgba(30, 70, 140, 0.28), transparent 55%),
                   linear-gradient(180deg, #091224 0%, #070D1A 100%);
       overflow: hidden;
+      overflow: clip;
     }
 
     @media (min-width: 500px) {
@@ -98,17 +101,14 @@
       100% { transform: translate(16px, 22px) scale(1.08); }
     }
 
-    /* Beta Preview Bar (hidden in clean mode; show with ?debug=1) */
+    /* Preview Bar (kept visible during Beta testing) */
     .beta-dev-bar {
       position: absolute;
-      top: 10px;
+      top: max(10px, var(--safe-top));
       right: 14px;
       z-index: 90;
-      display: none;
-      gap: 6px;
-    }
-    .beta-dev-bar.debug-on {
       display: flex;
+      gap: 6px;
     }
     .dev-pill {
       background: rgba(15, 23, 42, 0.72);
@@ -305,7 +305,7 @@
       border-radius: 24px;
       transform: scale(0.82);
       transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-      filter: drop-shadow(0 12px 28px rgba(30, 70, 140, 0.25));
+      filter: drop-shadow(0 0 30px rgba(96, 165, 250, 0.45));
     }
     .welcome-flash.show .welcome-logo-img { transform: scale(1); }
 
@@ -355,7 +355,7 @@
     ===================================================== */
     #screen-entrance {
       justify-content: space-between;
-      padding: 58px 20px 24px;
+      padding: max(58px, calc(var(--safe-top) + 16px)) 20px calc(24px + var(--safe-bottom));
       perspective: 1100px;
     }
 
@@ -374,6 +374,18 @@
     .campus-scene.zooming {
       transform: scale(1.75) translate3d(0, 12px, 0);
     }
+
+    /* Quiet scene until the student confirms; the turnstile stays bright */
+    .campus-scene::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: linear-gradient(180deg, rgba(5, 11, 24, 0.86) 0%, rgba(5, 11, 24, 0.62) 62%, rgba(5, 11, 24, 0) 82%);
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+    .campus-scene.doors-open::after { opacity: 0; }
 
     .lobby-backdrop {
       position: absolute;
@@ -477,7 +489,7 @@
       flex-direction: column;
       align-items: center;
       gap: 10px;
-      opacity: 0.35;
+      opacity: 0;
       transform: scale(0.84);
       transition: opacity 0.9s ease, transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -524,9 +536,11 @@
       background: #3B82F6;
       box-shadow: 0 0 12px #3B82F6;
       z-index: 5;
+      opacity: 0;
       transition: all 0.35s ease;
     }
     .campus-scene.doors-open .door-sensor-bar {
+      opacity: 1;
       background: var(--emerald);
       box-shadow: 0 0 18px var(--emerald);
     }
@@ -554,6 +568,7 @@
       height: 54px;
       border-radius: 99px;
       background: linear-gradient(180deg, #E2E8F0, #64748B);
+      opacity: 0;
       box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
     }
     .glass-door.left::after { right: 11px; }
@@ -717,7 +732,7 @@
       background: rgba(16, 185, 129, 0.2);
     }
     .scanner-text {
-      font-size: 10.5px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.7px;
       color: #E2E8F0;
@@ -743,7 +758,7 @@
       background: rgba(15, 23, 42, 0.72);
       border: 1px solid rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(10px);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.8px;
       color: #93C5FD;
@@ -788,7 +803,7 @@
       padding: 20px 20px 18px;
       background:
         radial-gradient(circle at 18% 15%, rgba(96, 165, 250, 0.24), transparent 55%),
-        linear-gradient(155deg, rgba(24, 52, 108, 0.84) 0%, rgba(11, 24, 54, 0.92) 100%);
+        linear-gradient(155deg, rgba(24, 52, 108, 0.98) 0%, rgba(11, 24, 54, 0.99) 100%);
       border: 1.5px solid rgba(147, 197, 253, 0.34);
       box-shadow:
         0 26px 56px rgba(0, 0, 0, 0.65),
@@ -810,7 +825,7 @@
       flex-shrink: 0;
     }
     .id-role-pill {
-      font-size: 10.5px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.8px;
       padding: 4px 11px;
@@ -827,8 +842,10 @@
       letter-spacing: 0.5px;
     }
     .ref-qr-outline {
-      width: 26px;
-      height: 26px;
+      width: 44px;
+      height: 44px;
+      padding: 9px;
+      margin: -9px;
       color: rgba(241, 245, 249, 0.92);
       cursor: pointer;
     }
@@ -1009,12 +1026,12 @@
       margin-top: 8px;
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
     }
     .chip {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
-      padding: 3px 8px;
+      padding: 3px 7px;
       border-radius: 8px;
       background: rgba(7, 13, 26, 0.45);
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1036,6 +1053,7 @@
       color: #93C5FD;
     }
     .card-edit-btn {
+      position: relative;
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.2);
       color: #fff;
@@ -1046,11 +1064,17 @@
       cursor: pointer;
     }
 
+    .card-edit-btn::after {
+      content: '';
+      position: absolute;
+      inset: -11px -9px;
+    }
+
     /* Avatar quick picker strip (hidden until edit/change button is clicked) */
     .avatar-strip {
       margin-top: 0;
       display: flex;
-      gap: 8px;
+      gap: 4px;
       padding: 0 12px;
       max-height: 0;
       overflow: hidden;
@@ -1066,15 +1090,15 @@
     .avatar-strip.open {
       margin-top: 12px;
       padding: 8px 12px;
-      max-height: 60px;
+      max-height: 68px;
       opacity: 1;
       pointer-events: auto;
       transform: translateY(0) scale(1);
       border-color: rgba(255, 255, 255, 0.14);
     }
     .av-opt {
-      width: 36px;
-      height: 36px;
+      width: 44px;
+      height: 44px;
       border-radius: 12px;
       display: grid;
       place-items: center;
@@ -1126,7 +1150,7 @@
       position: absolute;
       inset: 0;
       z-index: 50;
-      background: radial-gradient(circle at 50% 45%, #FFFFFF 0%, #EFF6FF 70%, #DBEAFE 100%);
+      background: radial-gradient(circle at 50% 45%, #1E468C 0%, #0E224A 38%, #070D1A 82%);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1152,7 +1176,7 @@
       font-family: 'Space Grotesk', sans-serif;
       font-size: 26px;
       font-weight: 700;
-      color: #0F2044;
+      color: #FFFFFF;
       opacity: 0;
       transform: translateY(10px);
       transition: all 0.6s 0.25s ease;
@@ -1164,7 +1188,7 @@
     .welcome-name {
       font-size: 15px;
       font-weight: 600;
-      color: #1E468C;
+      color: #BFDBFE;
       opacity: 0;
       transition: opacity 0.6s 0.4s ease;
     }
@@ -1174,7 +1198,7 @@
        4. HOME SCREEN (WARM & FRIENDLY + SWIPEABLE CARDS + 02 GLASS DOCK)
     ===================================================== */
     #screen-home {
-      padding: 40px 18px 98px;
+      padding: max(40px, calc(var(--safe-top) + 16px)) 18px calc(92px + var(--safe-bottom));
       justify-content: space-between;
       overflow-y: auto;
       scrollbar-width: none;
@@ -1231,12 +1255,14 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 11px;
+      min-height: 44px;
+      padding: 7px 12px;
+      font-family: inherit;
       border-radius: 14px;
       background: var(--glass);
       border: 1px solid var(--glass-border);
       color: #E2E8F0;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -1281,7 +1307,9 @@
       overflow-x: auto;
       scroll-snap-type: x mandatory;
       scroll-behavior: smooth;
-      padding: 4px 2px 10px;
+      margin: 0 -18px -34px;
+      padding: 4px 18px 44px;
+      scroll-padding: 0 18px;
       scrollbar-width: none;
     }
     .swipe-track::-webkit-scrollbar { display: none; }
@@ -1310,7 +1338,7 @@
     .hero-card.campus {
       background:
         linear-gradient(180deg, rgba(8, 18, 38, 0.62) 0%, rgba(7, 14, 28, 0.88) 100%),
-        url('assets/campus-night.jpg') center/cover no-repeat;
+        url('assets/campus-night.jpg') 100% 60% / 260% auto no-repeat;
       border: 1px solid rgba(56, 189, 248, 0.32);
     }
 
@@ -1326,7 +1354,7 @@
       padding: 4px 10px;
       border-radius: 999px;
       background: rgba(7, 13, 26, 0.4);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       color: #E2E8F0;
     }
@@ -1361,7 +1389,7 @@
     .hc-progress-meta {
       display: flex;
       justify-content: space-between;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
       color: #DBEAFE;
       margin-bottom: 6px;
@@ -1381,6 +1409,7 @@
 
     /* Friendly Quick Actions (No robotic hardware!) */
     .quick-grid {
+      position: relative;
       margin-top: 14px;
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1392,6 +1421,9 @@
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.11);
       backdrop-filter: blur(12px);
+      font-family: inherit;
+      text-align: left;
+      color: inherit;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -1418,12 +1450,16 @@
       color: #F8FAFC;
     }
     .q-sub {
-      font-size: 11.5px;
+      font-size: 12px;
       color: #94A3B8;
     }
 
     /* Warm Beta Feedback Strip */
     .beta-note-bar {
+      width: 100%;
+      min-height: 44px;
+      font-family: inherit;
+      text-align: left;
       margin-top: 12px;
       padding: 11px 14px;
       border-radius: 18px;
@@ -1444,7 +1480,7 @@
       position: absolute;
       left: 14px;
       right: 14px;
-      bottom: 14px;
+      bottom: calc(14px + var(--safe-bottom));
       z-index: 40;
       opacity: 0;
       pointer-events: none;
@@ -1456,13 +1492,25 @@
       pointer-events: auto;
       transform: translateY(0);
     }
+    /* Soft fade so scrolling content melts away under the dock */
+    .glass-dock-wrap::before {
+      content: '';
+      position: absolute;
+      left: -14px;
+      right: -14px;
+      top: -26px;
+      bottom: calc(-14px - var(--safe-bottom));
+      background: linear-gradient(0deg, #070D1A 45%, rgba(7, 13, 26, 0));
+      pointer-events: none;
+      z-index: -1;
+    }
     .glass-dock {
       display: flex;
       justify-content: space-around;
       align-items: center;
       padding: 8px 8px;
       border-radius: 26px;
-      background: rgba(15, 25, 48, 0.62);
+      background: rgba(15, 25, 48, 0.88);
       backdrop-filter: blur(22px) saturate(160%);
       -webkit-backdrop-filter: blur(22px) saturate(160%);
       border: 1px solid rgba(255, 255, 255, 0.16);
@@ -1477,7 +1525,11 @@
       padding: 6px 4px;
       border-radius: 18px;
       color: #94A3B8;
-      font-size: 10.5px;
+      font-family: inherit;
+      font-size: 12px;
+      border: none;
+      background: transparent;
+      min-height: 48px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.22s ease;
@@ -1504,7 +1556,7 @@
       display: none;
       align-items: flex-end;
       justify-content: center;
-      padding: 16px;
+      padding: 16px 16px calc(16px + var(--safe-bottom));
     }
     .modal-backdrop.open { display: flex; }
     .modal-sheet {
@@ -1519,7 +1571,7 @@
       animation: fadeUp 0.25s ease;
     }
     .modal-sheet h3 { font-size: 16px; font-weight: 700; }
-    .field-label { font-size: 11.5px; color: #94A3B8; margin-bottom: 4px; display: block; }
+    .field-label { font-size: 12px; color: #94A3B8; margin-bottom: 4px; display: block; }
     .field-input {
       width: 100%;
       padding: 11px 13px;
@@ -1528,13 +1580,18 @@
       background: rgba(7, 13, 26, 0.65);
       color: #fff;
       font-family: inherit;
-      font-size: 14px;
+      font-size: 16px;
+      -webkit-user-select: text;
+      user-select: text;
       outline: none;
     }
     .modal-btns { display: flex; gap: 10px; margin-top: 4px; }
     .btn-sec {
       flex: 1;
+      min-height: 46px;
       padding: 12px;
+      font-family: inherit;
+      font-size: 14px;
       border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: transparent;
@@ -1544,7 +1601,10 @@
     }
     .btn-pri {
       flex: 1;
+      min-height: 46px;
       padding: 12px;
+      font-family: inherit;
+      font-size: 14px;
       border-radius: 14px;
       border: none;
       background: var(--iusi-blue-light);
@@ -1556,7 +1616,7 @@
     /* Toast feedback */
     .toast {
       position: absolute;
-      top: 52px;
+      top: max(52px, calc(var(--safe-top) + 12px));
       left: 50%;
       transform: translateX(-50%) translateY(-16px);
       z-index: 95;
@@ -1575,6 +1635,24 @@
     .toast.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+    }
+
+    /* Keyboard focus + calm mode */
+    button:focus-visible, .field-input:focus-visible {
+      outline: 2px solid #93C5FD;
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+      }
+      .campus-scene.zooming,
+      .card-stage.tapping-scanner,
+      .card-stage.card-fade-away { transform: none; }
+      .glass-door, .ts-wing, .hall-inner-logo { transition: opacity 0.3s ease; }
+      .swipe-track { scroll-behavior: auto; }
     }
   </style>
 </head>
@@ -1745,7 +1823,7 @@
       <div>
         <!-- Top Friendly Greeting -->
         <div class="home-header">
-          <div class="home-user" onclick="startFirstEntry()">
+          <div class="home-user" onclick="openIdCardModal()">
             <div class="home-avatar-pill" id="homeAvatar">🧑‍💻</div>
             <div>
               <div class="home-greeting" id="homeGreeting">Salom, Azizbek! 👋</div>
@@ -1754,7 +1832,7 @@
               </div>
             </div>
           </div>
-          <button class="home-id-btn" onclick="startFirstEntry()">
+          <button type="button" class="home-id-btn" onclick="openIdCardModal()">
             <span>🪪 ID karta</span>
           </button>
         </div>
@@ -1762,7 +1840,7 @@
         <!-- Middle Swipeable Card Stack (User's Favorite Part!) -->
         <div class="carousel-section">
           <div class="section-row">
-            <span class="section-label">Bugungi puls</span>
+            <span class="section-label">Bugungi puls <span style="opacity:.65;font-weight:500;text-transform:none;">• Namuna</span></span>
             <div class="carousel-dots" id="carouselDots">
               <span class="c-dot active"></span>
               <span class="c-dot"></span>
@@ -1830,64 +1908,100 @@
 
         <!-- Quick Actions -->
         <div class="quick-grid">
-          <div class="q-tile" onclick="showToast('📅 Dars jadvali (tez orada ulanadi)')">
-            <div class="q-icon">📅</div>
-            <div class="q-title">Dars jadvali</div>
-            <div class="q-sub">Bugun 4 ta dars</div>
-          </div>
-          <div class="q-tile" onclick="showToast('🚪 Bo‘sh xonalar (tez orada ulanadi)')">
-            <div class="q-icon">🚪</div>
-            <div class="q-title">Bo‘sh xonalar</div>
-            <div class="q-sub">12 ta auditoriya bo‘sh</div>
-          </div>
-          <div class="q-tile" onclick="showToast('⏱️ Fokus taymer (tez orada ulanadi)')">
-            <div class="q-icon">⏱️</div>
-            <div class="q-title">Fokus studiya</div>
-            <div class="q-sub">25 daq tayyorgarlik</div>
-          </div>
-          <div class="q-tile" onclick="showToast('📚 HEMIS & Kutubxona (iusi.uz)')">
-            <div class="q-icon">📚</div>
-            <div class="q-title">HEMIS & Kitoblar</div>
-            <div class="q-sub">iusi.uz portali</div>
-          </div>
+          <button type="button" class="q-tile" onclick="showToast('📅 Dars jadvali (tez orada ulanadi)')">
+            <span class="q-icon">📅</span>
+            <span class="q-title">Dars jadvali</span>
+            <span class="q-sub">Bugun 4 ta dars</span>
+          </button>
+          <button type="button" class="q-tile" onclick="showToast('🚪 Bo‘sh xonalar (tez orada ulanadi)')">
+            <span class="q-icon">🚪</span>
+            <span class="q-title">Bo‘sh xonalar</span>
+            <span class="q-sub">12 ta auditoriya bo‘sh</span>
+          </button>
+          <button type="button" class="q-tile" onclick="showToast('⏱️ Fokus taymer (tez orada ulanadi)')">
+            <span class="q-icon">⏱️</span>
+            <span class="q-title">Fokus studiya</span>
+            <span class="q-sub">25 daq tayyorgarlik</span>
+          </button>
+          <button type="button" class="q-tile" onclick="showToast('📚 HEMIS & Kutubxona (iusi.uz)')">
+            <span class="q-icon">📚</span>
+            <span class="q-title">HEMIS & Kitoblar</span>
+            <span class="q-sub">iusi.uz portali</span>
+          </button>
         </div>
 
         <!-- Feedback Strip -->
-        <div class="beta-note-bar" onclick="showToast('💡 Fikr-mulohaza oynasi tez orada!')">
+        <button type="button" class="beta-note-bar" onclick="showToast('💡 Fikr-mulohaza oynasi tez orada!')">
           <span>💡 Fikr yoki taklifingiz bormi? Bizga yozing</span>
           <span>→</span>
-        </div>
+        </button>
       </div>
     </section>
 
     <!-- 02 GLASSMORPHISM BOTTOM NAVIGATION DOCK -->
     <div class="glass-dock-wrap" id="glassDock">
-      <nav class="glass-dock">
-        <div class="dock-item active" onclick="selectTab(this, 'Asosiy')">
+      <nav class="glass-dock" aria-label="Asosiy menyu">
+        <button type="button" class="dock-item active" onclick="selectTab(this, 'Asosiy')">
           <span class="dock-ico">🏠</span>
           <span>Asosiy</span>
-        </div>
-        <div class="dock-item" onclick="selectTab(this, 'Jadval')">
+        </button>
+        <button type="button" class="dock-item" onclick="selectTab(this, 'Jadval')">
           <span class="dock-ico">📅</span>
           <span>Jadval</span>
-        </div>
-        <div class="dock-item" onclick="selectTab(this, 'Xonalar')">
+        </button>
+        <button type="button" class="dock-item" onclick="selectTab(this, 'Xonalar')">
           <span class="dock-ico">🚪</span>
           <span>Xonalar</span>
-        </div>
-        <div class="dock-item" onclick="selectTab(this, 'Fokus')">
+        </button>
+        <button type="button" class="dock-item" onclick="selectTab(this, 'Fokus')">
           <span class="dock-ico">⏱️</span>
           <span>Fokus</span>
-        </div>
-        <div class="dock-item" onclick="selectTab(this, 'Profil')">
+        </button>
+        <button type="button" class="dock-item" onclick="selectTab(this, 'Profil')">
           <span class="dock-ico">👤</span>
           <span>Profil</span>
-        </div>
+        </button>
       </nav>
     </div>
 
+    <!-- Student ID Card Preview Modal (opened from Home without replaying onboarding) -->
+    <div class="modal-backdrop" id="idCardModal" onclick="if(event.target===this)closeIdCardModal()">
+      <div class="modal-sheet" style="background:rgba(9,18,36,0.96);gap:14px;">
+        <div class="student-id-card" style="max-width:none;transform:none;">
+          <div class="id-card-top">
+            <div class="id-uni-brand">
+              <img class="ref-logo-mark" src="assets/iusi-logo.jpg" alt="IUSI Logo" />
+              <div class="id-uni-title" style="font-size:16px;letter-spacing:0.6px;">IUSI</div>
+            </div>
+            <span class="id-role-pill">TALABA</span>
+          </div>
+          <div class="id-card-body">
+            <div class="avatar-box" style="background:linear-gradient(135deg,#2563EB 0%,#4F46E5 100%);border:1.5px solid rgba(191,219,254,0.45);">
+              <div class="avatar-svg-wrap" id="modalCardAvatar"></div>
+            </div>
+            <div class="student-meta">
+              <div class="student-name" id="modalCardName" style="font-size:18px;">Azizbek Karimov</div>
+              <div class="student-role" id="modalCardMajor" style="color:#CBD5E1;font-size:12.5px;">Sun'iy intellekt</div>
+              <div class="student-chips">
+                <span class="chip" id="modalCardCourse" style="border-radius:999px;background:rgba(255,255,255,0.08);border-color:rgba(191,219,254,0.22);">1-kurs</span>
+                <span class="chip" id="modalCardGroup" style="border-radius:999px;background:rgba(255,255,255,0.08);border-color:rgba(191,219,254,0.22);">26-03</span>
+                <span class="chip" id="modalCardShift" style="border-radius:999px;background:rgba(255,255,255,0.08);border-color:rgba(191,219,254,0.22);">Kunduzgi</span>
+              </div>
+            </div>
+          </div>
+          <div class="id-card-footer" style="border-top:none;padding-top:6px;">
+            <span class="id-num" style="color:#CBD5E1;font-size:12.5px;">ID • 2604-819</span>
+          </div>
+        </div>
+        <div class="modal-btns">
+          <button type="button" class="btn-sec" onclick="closeIdCardModal()">Yopish</button>
+          <button type="button" class="btn-pri" onclick="closeIdCardModal();openEditModal()">✏️ Tahrirlash</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Edit Student Info Modal -->
-    <div class="modal-backdrop" id="editModal">
+    <div class="modal-backdrop" id="editModal" onclick="if(event.target===this)closeEditModal()">
       <div class="modal-sheet">
         <h3>✏️ Ma’lumotlarni tahrirlash</h3>
         <div>
@@ -2003,7 +2117,10 @@
       document.getElementById('homeGroupSub').textContent = `${student.group} • ${student.course}`;
     }
 
+    // Door & Turnstile Cinematic Sequence (double-tap safe)
+    let isDoorAnimating = false;
     function resetEntranceScene() {
+      isDoorAnimating = false;
       const scene = document.getElementById('campusScene');
       const cardStage = document.getElementById('cardStage');
       const scanner = document.getElementById('faceIdScanner');
@@ -2066,6 +2183,8 @@
 
     // Door & Turnstile Cinematic Sequence
     function triggerDoorSequence() {
+      if (isDoorAnimating) return;
+      isDoorAnimating = true;
       haptic('medium');
       const scene = document.getElementById('campusScene');
       const cardStage = document.getElementById('cardStage');
@@ -2109,9 +2228,11 @@
         flash.classList.add('show');
       }, 2250);
 
-      // 5. Enter Home Screen + show 02 Glassmorphism Dock
+      // 5. Enter Home Screen + show 02 Glassmorphism Dock & mark onboarded
       setTimeout(() => {
         scene.style.opacity = '1';
+        isDoorAnimating = false;
+        try { localStorage.setItem('myiusi_onboarded', '1'); } catch (_) {}
         showScreen('screen-home');
         document.getElementById('glassDock').classList.add('visible');
       }, 3750);
@@ -2121,6 +2242,7 @@
     function selectAvatar(idx) {
       haptic('light');
       currentAvatarIdx = idx;
+      try { localStorage.setItem('myiusi_avatar', String(idx)); } catch (_) {}
       renderAvatars();
       document.getElementById('avatarStrip').classList.remove('open');
     }
@@ -2144,15 +2266,47 @@
       card.style.transform = 'rotateY(0deg) rotateX(0deg)';
     });
 
+    function syncBackButton() {
+      if (!tg?.BackButton) return;
+      const anyOpen = document.getElementById('editModal').classList.contains('open') ||
+                      document.getElementById('idCardModal').classList.contains('open');
+      if (anyOpen) tg.BackButton.show();
+      else tg.BackButton.hide();
+    }
+    if (tg?.BackButton) {
+      tg.BackButton.onClick(() => {
+        closeEditModal();
+        closeIdCardModal();
+      });
+    }
+
+    function openIdCardModal() {
+      haptic('light');
+      document.getElementById('modalCardName').textContent = student.name;
+      document.getElementById('modalCardMajor').textContent = student.major;
+      document.getElementById('modalCardCourse').textContent = student.course;
+      document.getElementById('modalCardGroup').textContent = student.group;
+      document.getElementById('modalCardShift').textContent = student.shift;
+      document.getElementById('modalCardAvatar').innerHTML = document.getElementById('cardAvatar').innerHTML;
+      document.getElementById('idCardModal').classList.add('open');
+      syncBackButton();
+    }
+    function closeIdCardModal() {
+      document.getElementById('idCardModal').classList.remove('open');
+      syncBackButton();
+    }
+
     // Edit Modal
     function openEditModal() {
       document.getElementById('inputName').value = student.name;
       document.getElementById('inputCourse').value = student.course;
       document.getElementById('inputGroup').value = student.group;
       document.getElementById('editModal').classList.add('open');
+      syncBackButton();
     }
     function closeEditModal() {
       document.getElementById('editModal').classList.remove('open');
+      syncBackButton();
     }
     function saveEditModal() {
       student.name = document.getElementById('inputName').value.trim() || student.name;
@@ -2191,14 +2345,17 @@
       toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
     }
 
-    // Init (show dev switcher only when ?debug=1)
-    if (urlParams.get('debug') === '1') {
-      const devBar = document.querySelector('.beta-dev-bar');
-      if (devBar) devBar.classList.add('debug-on');
-    }
+    // Init (first visit -> onboarding; returning visit -> fast daily entry)
+    try {
+      const savedAv = localStorage.getItem('myiusi_avatar');
+      if (savedAv !== null && avatarSVGs[Number(savedAv)]) currentAvatarIdx = Number(savedAv);
+    } catch (_) {}
     renderAvatars();
     syncStudentUI();
-    startFirstEntry();
+    let hasOnboarded = false;
+    try { hasOnboarded = localStorage.getItem('myiusi_onboarded') === '1'; } catch (_) {}
+    if (hasOnboarded) startDailyEntry();
+    else startFirstEntry();
   </script>
 </body>
 </html>
