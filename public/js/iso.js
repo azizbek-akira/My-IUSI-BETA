@@ -15,7 +15,7 @@ window.IUSI_ISO = (() => {
     const m = Math.min(bay * 0.16, 2.4);
     for (let i = 0; i < cols; i++) {
       const st = o.win ? o.win(f, i) : hot ? 2 : (f * 7 + i * 5) % 4 === 0 ? 1 : 0;
-      s += left(3 + i * bay + m, 3 + (i + 1) * bay - m, z + FH * 0.2, z + FH * 0.84, D, 'w w' + st, st === 3 ? ' data-now' : '');
+      s += left(3 + i * bay + m, 3 + (i + 1) * bay - m, z + FH * 0.2, z + FH * 0.84, D, 'w w' + st, '');
     }
     for (let i = 0; i < side; i++) s += right(3 + i * sb + 2, 3 + (i + 1) * sb - 2, z + FH * 0.2, z + FH * 0.84, W, 'w s w' + (hot ? 2 : o.win ? (o.full ? 1 : 0) : (f * 3 + i * 5) % 5 === 0 ? 1 : 0));
     return s;
@@ -46,7 +46,7 @@ window.IUSI_ISO = (() => {
   function section(opts) {
     const o = Object.assign({ W: 216, D: 104, FH: 19, cols: 11, side: 5, gap: 26 }, opts);
     const order = [...o.floors].reverse(), at = order.indexOf(o.sel), n = order.length;
-    let s = shadow(o);
+    let s = shadow(o), deck = '', zs = at * o.FH;
     order.forEach((f, i) => {
       const z = i * o.FH + (i > at ? o.gap : 0);
       if (i !== at) {
@@ -61,13 +61,14 @@ window.IUSI_ISO = (() => {
         row.forEach((r, j) => {
           const x0 = 4 + j * w + 1.5, x1 = 4 + (j + 1) * w - 1.5, cls = 'rm ' + (r.best ? 'best' : r.free ? 'free' : 'busy'), H = r.free ? h : 4;
           const c = P((x0 + x1) / 2, y0 + dRoom / 2, z + 5 + H);
-          g += `<g class="${cls}" data-act="room" data-v="${r.no}">${block(x0, x1, y0, y0 + dRoom, z + 5, z + 5 + H, 'rb')}<text transform="matrix(.866 .5 -.866 .5 ${c[0]} ${c[1]})" text-anchor="middle" dominant-baseline="central">${r.no}</text></g>`;
+          g += `<g class="${cls}" style="--d:${(j + k * 2) * 22}ms" data-act="room" data-v="${r.no}">${block(x0, x1, y0, y0 + dRoom, z + 5, z + 5 + H, 'rb')}<text transform="matrix(.866 .5 -.866 .5 ${c[0]} ${c[1]})" text-anchor="middle" dominant-baseline="central">${r.no}</text></g>`;
         });
       });
-      s += `<g class="cutaway">${g}</g>`;
+      deck = `<g class="cutaway">${g}</g>`;
     });
-    const zTop = n * o.FH + o.gap + (at === n - 1 ? -o.gap + 10 : 11);
-    return `<svg class="iso section" viewBox="${frame(o, Math.max(zTop, 0), -6, 4)}" aria-hidden="true">${s}</svg>`;
+    // Tanlangan qavat ekranda doim bir joyda turadi, bino lift kabi siljiydi (--dy: oldingi qavatdan farq)
+    const x0 = -o.D * C - 4, w = (o.W + o.D) * C + 8, dy = o.from === undefined ? 0 : (order.indexOf(o.from) - at) * o.FH;
+    return `<svg class="iso section${o.move ? ' mv' : ''}" viewBox="${r1(x0)} ${-zs - 40} ${r1(w)} ${(o.W + o.D) / 2 + 74}" aria-hidden="true"><g class="lift" style="--dy:${dy}px">${s}${deck}</g></svg>`;
   }
   return { tower, section };
 })();

@@ -112,6 +112,8 @@
       float up = smoothstep(4.0, 11.0, vP.y * uMir);
       if (vP.z > -1.5) col *= 1.0 - 0.45 * up;
     }
+    float mx = max(col.r, max(col.g, col.b));         // ortiqcha yorug‘lik rangni buzmasin
+    if (mx > 1.0) col = mix(col / mx, vec3(1.0), min((mx - 1.0) * 0.4, 0.75));
     col += (hash(gl_FragCoord.xy + fract(uT)) - 0.5) / 160.0 * a;
     gl_FragColor = vec4(col * a + (k > 3.5 && k < 4.5 ? col : vec3(0.0)), a);
   }`;
@@ -183,7 +185,7 @@
     quad([-HW, 0, Z], [-HW, 0, -0.4], [-HW, HH, -0.4], [-HW, HH, Z], [1, 0, 0], rgb('#27509F'), 0, 0.22);
     quad([HW, 0, -0.4], [HW, 0, Z], [HW, HH, Z], [HW, HH, -0.4], [-1, 0, 0], rgb('#27509F'), 0, 0.22);
     quad([-HW, HH, -0.4], [HW, HH, -0.4], [HW, HH, Z], [-HW, HH, Z], [0, -1, 0], rgb('#1E3F80'), 0, 0.2);
-    wall(-HW, HW, 0, HH, Z, [0.55, 0.78, 1.0], 9, 1.1);
+    wall(-HW, HW, 0, HH, Z, [0.30, 0.50, 1.0], 9, 1.0);
     for (let z = -1.6; z > Z + 1; z -= 2.3) {
       const t = 0.07;
       box(-HW, -HW + t, 0, HH, z - t, z, ICE, 9, 1.25); box(HW - t, HW, 0, HH, z - t, z, ICE, 9, 1.25);
@@ -228,8 +230,8 @@
     wall(-0.7, 0.7, 1.15, 2.55, Z + 0.1, ICE, 5, 1.2); cut('sign');
     const glow = (x, y, z, w, h, c, e) => wall(x - w, x + w, y - h, y + h, z, c, 4, e);
     glow(0, 5.3, 0.54, 2.6, 2.3, [0.25, 0.48, 0.95], 0.42);
-    glow(0, 3.6, 2.35, 3.0, 0.8, [0.34, 0.60, 1.0], 0.22);
-    glow(0, 1.8, -0.5, 2.6, 2.6, [0.38, 0.66, 0.95], 0.5);
+    glow(0, 3.6, 2.35, 3.0, 0.8, [0.28, 0.48, 1.0], 0.20);
+    glow(0, 1.8, -0.5, 2.6, 2.6, [0.30, 0.54, 1.0], 0.42);
     [-1.41, 1.41].forEach((x) => { glow(x, 0.52, 4.95, 0.62, 0.85, [0, 0, 0], 0.55); });
     cut('glow');
     for (let i = 0; i < 170; i++) put([(rnd() - 0.5) * 9, rnd() * 11, 0.8 + rnd() * 9], [0, 1, 0], ICE, [rnd(), rnd()], 8, 1);

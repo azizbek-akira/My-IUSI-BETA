@@ -136,6 +136,7 @@ padding-bottom: calc(105px + env(safe-area-inset-bottom));
 
 - Bitta bino barcha bo‘limlarda takrorlanadi va har safar ma’lumot beradi: kirishda eshik ochiladi, Asosiy’da dars qavati yonadi, Xonalar’da qavat ochiladi, Fokus’da har daqiqada bitta deraza yonadi. Bezak uchun qo‘yilmaydi.
 - **3D (WebGL, `js/gate3d.js`)** faqat kirish sahnasida. Bo‘limlardagi bino izometrik SVG (`js/iso.js`), karta esa CSS 3D.
+- Xonalar’da tanlangan qavat ekranda bir joyda turadi, qavat almashganda bino lift kabi siljiydi.
 - **2D** ishlatiladi: karta tekshiruvida, WebGL yo‘q yoki telefon kuchsiz bo‘lsa, `prefers-reduced-motion` yoqilganda, yoki talaba Profil’da 2D’ni tanlasa.
 - Shrift `Manrope`. Ikonkalar bitta chiziqli SVG to‘plamdan (`IC`, `js/app.js`), emoji ishlatilmaydi.
 - Yorug‘ yuza `#DCE8FF` faqat tanlangan element va yongan derazalar uchun. Yashil faqat "ruxsat berildi" va tavsiya etilgan bo‘sh xona uchun.

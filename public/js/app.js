@@ -27,15 +27,35 @@
     course: q.get('course') || '1-kurs', group: q.get('group') || '26-04 Axborot xavfsizligi'
   }, saved && saved.sig === sig ? saved.data : {});
   me.name = titleCase(me.name);
-  const isEve = () => /^\s*\d{2}K/i.test(me.group);
+  const normGroup = (s) => String(s || '').toLowerCase().replace(/['‘ʻʼ’`]/g, '').replace(/\s+/g, ' ').trim();
+  const findGroup = (name) => {
+    if (D.GROUPS[name]) return D.GROUPS[name];
+    const target = normGroup(name);
+    if (!target) return null;
+    const exact = D.GROUP_LIST.find((g) => normGroup(g) === target);
+    if (exact) return D.GROUPS[exact];
+    const part = D.GROUP_LIST.find((g) => normGroup(g).includes(target));
+    return part ? D.GROUPS[part] : null;
+  };
+  const isEve = () => { const g = findGroup(me.group); return g ? g.eve : /^\s*\d{2}K/i.test(me.group); };
   const code = () => (me.group.match(/^\s*\d{2}K?-\d+/i) || [me.group])[0].trim();
   const major = () => me.group.replace(/^\s*\d{2}K?-\d+\s*/i, '').replace(/\s*\(Kechki\)/i, '').trim();
-  const G = () => D.GROUPS[isEve() ? 'eve' : 'day'];
+  const G = () => findGroup(me.group) || D.GROUPS[D.GROUP_LIST[0]];
+  const matched = findGroup(me.group);
+  if (matched) me.group = matched.name;
+  const subjText = (l) => D.SUBJECTS[l[1]] || '';
+  const abbrText = (l) => {
+    const s = subjText(l).replace(/[()]/g, '').trim();
+    const w = s.split(/\s+/).filter(Boolean);
+    if (!w.length) return '—';
+    return w[0].length > 9 ? w[0].slice(0, 8) + '…' : w[0];
+  };
+  const typeText = (l) => (l[3] ? String(l[3]).trim() : '');
 
   /* ---------- Holat ---------- */
   const st = {
     tab: 0, lang: q.get('lang') === 'ru' || q.get('lang') === 'uz' ? q.get('lang') : store.get('lang', 'uz'), avatar: +store.get('avatar', 0) || 0, fx: store.get('fx', 'auto'),
-    view: 0, off: 0, day: null, slot: null, floor: null, sheet: null, back: false, pick: false, card: 0
+    view: 0, off: 0, day: null, slot: null, floor: null, sheet: null, wasFloor: undefined, wasSlot: null, back: false, pick: false, card: 0
   };
   if (!AV[st.avatar]) st.avatar = 0;
   let T = window.IUSI_T[st.lang];
@@ -63,8 +83,8 @@
   const from = (l) => mins(D.SLOTS[l[0]][0]), to = (l) => mins(D.SLOTS[l[0]][1]);
   const nextDay = (n) => { for (let k = n + 1; k < n + 15; k++) if (lessons(k).length) return k; return null; };
   const para = (l) => T.para(l[0] + 1);
-  const where = (r) => (r === D.LIB ? T.lib.toLowerCase() : T.roomN(r));
-  const roomBig = (r) => (r === D.LIB ? `<div class="big word">${T.lib}</div>` : `<div class="big num">${r}<small>${T.room}</small></div>`);
+  const where = (r) => (!r ? T.noRoom : r === D.LIB ? T.lib.toLowerCase() : T.roomN(r));
+  const roomBig = (r) => (!r ? `<div class="big word">${T.noRoomShort}</div>` : r === D.LIB ? `<div class="big word">${T.lib}</div>` : `<div class="big num">${r}<small>${T.room}</small></div>`);
   const relDay = (n) => (n === now().n ? T.plan.today : n === now().n + 1 ? T.plan.tomorrow : T.days[dow(n)]);
   const pct = (f) => (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
 
@@ -80,7 +100,7 @@
   const until = (d, s, no) => { for (let k = s + 1; k < END; k++) if (busy(d, k, no)) return k; return END; };
   const freeAt = (d, s) => D.ROOMS.filter((r) => !busy(d, s, r.no));
   function bestRoom(d, s) {
-    const my = lessonsOfDow(d), next = my.find((l) => l[0] > s), target = next && next[2] !== D.LIB ? next[2] : null;
+    const my = lessonsOfDow(d), next = my.find((l) => l[0] > s), target = next && next[2] && next[2] !== D.LIB ? next[2] : null;
     const far = (r) => (target ? Math.abs(r.floor - D.floorOf(target)) * 100 + Math.abs((r.no % 100) - (target % 100)) : 0);
     const ok = (r) => (next ? (until(d, s, r.no) >= next[0] ? 0 : 1) : -until(d, s, r.no));
     const r = freeAt(d, s).filter((x) => x.type < 2).sort((a, b) => ok(a) - ok(b) || far(a) - far(b))[0];
@@ -114,16 +134,17 @@
     return { c, L, now: i < 0 ? null : L[i], next: j < 0 ? null : L[j], prev: j > 0 ? L[j - 1] : null, rest: j < 0 ? 0 : L.length - j };
   }
   function lessonCard(l, o) {
-    return `<article class="${o.main ? 'main' : ''}">${ISO.tower({ hot: D.floorOf(l[2]) })}
-      <div class="k"><span>${o.label}</span><span class="num">${D.SLOTS[l[0]].join('–')}</span></div><h3>${T.subj[l[1]]}</h3>
-      <div class="btm">${roomBig(l[2])}<div class="left">${T.floor(D.floorOf(l[2]))}${o.note ? ', ' + o.note.toLowerCase() : ''}</div>${o.p === undefined ? '' : `<div class="bar"><i style="--p:${pct(o.p)}"></i></div>`}</div></article>`;
+    const fl = D.floorOf(l[2]), ty = typeText(l);
+    return `<article class="${o.main ? 'main' : ''}"><button class="cover" data-act="lesson" data-v="${o.at}" aria-label="${esc(o.label)}: ${esc(subjText(l))}, ${esc(where(l[2]))}"></button>${fl ? ISO.tower({ hot: fl }) : ISO.tower({})}
+      <div class="k"><span>${o.label}${ty ? ' · ' + esc(ty) : ''}</span><span class="num">${D.SLOTS[l[0]].join('–')}</span></div><h3>${esc(subjText(l))}</h3>
+      <div class="btm">${roomBig(l[2])}<div class="left">${T.floor(fl)}${o.note ? ', ' + o.note.toLowerCase() : ''}</div>${o.p === undefined ? '' : `<div class="bar"><i style="--p:${pct(o.p)}"></i></div>`}</div></article>`;
   }
   function home() {
     const H = T.home, s = heroState(), { c, L } = s, cards = [];
     const nd = nextDay(c.n);
-    if (s.now) cards.push(lessonCard(s.now, { main: 1, label: H.now, note: H.left(to(s.now) - c.m), p: (c.m - from(s.now)) / (to(s.now) - from(s.now)) }));
-    if (s.next) cards.push(lessonCard(s.next, { main: !s.now, label: H.next, note: H.soon(from(s.next) - c.m), p: s.prev && !s.now ? (c.m - to(s.prev)) / (from(s.next) - to(s.prev)) : undefined }));
-    if (!cards.length && nd) cards.push(lessonCard(lessons(nd)[0], { main: 1, label: H.first(relDay(nd)) }));
+    if (s.now) cards.push(lessonCard(s.now, { main: 1, at: c.n + ':' + L.indexOf(s.now), label: H.now, note: H.left(to(s.now) - c.m), p: (c.m - from(s.now)) / (to(s.now) - from(s.now)) }));
+    if (s.next) cards.push(lessonCard(s.next, { main: !s.now, at: c.n + ':' + L.indexOf(s.next), label: H.next, note: H.soon(from(s.next) - c.m), p: s.prev && !s.now ? (c.m - to(s.prev)) / (from(s.next) - to(s.prev)) : undefined }));
+    if (!cards.length && nd) cards.push(lessonCard(lessons(nd)[0], { main: 1, at: nd + ':0', label: H.first(relDay(nd)) }));
     const R = roomDay();
     if (R.live) {
       const free = freeAt(R.d, R.cur), b = bestRoom(R.d, R.cur), top = [b && b.r, ...free.filter((r) => r.type < 2 && until(R.d, R.cur, r.no) === END && !(b && r.no === b.r.no))].filter(Boolean).slice(0, 3);
@@ -135,7 +156,7 @@
 
     const span = L.length ? to(L[L.length - 1]) - from(L[0]) : 1, big = s.prev && s.next && from(s.next) - to(s.prev) === 40;
     const sum = !L.length ? H.off : s.now ? H.sum(L.length, D.SLOTS[L[L.length - 1][0]][1]) : s.next ? (s.prev ? (big ? H.big(s.rest) : H.brk(s.rest)) : H.sum(L.length, D.SLOTS[L[L.length - 1][0]][1])) : H.over;
-    const strip = L.length ? `<div class="day">${L.map((l, i) => `<button data-act="lesson" data-v="${c.n}:${i}" class="${l === (s.now || s.next) ? 'hot' : ''}" aria-label="${D.SLOTS[l[0]][0]}, ${T.subj[l[1]]}" style="flex:${to(l) - from(l)} 1 0;margin-right:${L[i + 1] ? pct((from(L[i + 1]) - to(l)) / span) : 0}"><i style="--p:${pct((c.m - from(l)) / (to(l) - from(l)))}"></i><span class="num">${D.SLOTS[l[0]][0]}</span></button>`).join('')}<s style="left:${pct((c.m - from(L[0])) / span)}"></s></div>` : '';
+    const strip = L.length ? `<div class="day">${L.map((l, i) => `<button data-act="lesson" data-v="${c.n}:${i}" class="${l === (s.now || s.next) ? 'hot' : ''}" aria-label="${D.SLOTS[l[0]][0]}, ${esc(subjText(l))}" style="flex:${to(l) - from(l)} 1 0;margin-right:${L[i + 1] ? pct((from(L[i + 1]) - to(l)) / span) : 0}"><i style="--p:${pct((c.m - from(l)) / (to(l) - from(l)))}"></i><span class="num">${D.SLOTS[l[0]][0]}</span></button>`).join('')}<s style="left:${pct((c.m - from(L[0])) / span)}"></s></div>` : '';
     const nl = nd && lessons(nd);
     return `<header class="head"><button class="ava press" data-act="tab" data-v="4" aria-label="${T.tabs[4]}">${face()}</button><div class="grow"><h1>${H.hello(esc(me.name.split(' ')[0]))}</h1><p>${esc(me.group)}</p></div></header>
       <section class="sec"><div class="sec-h"><h2>${H.pulse}</h2><span>${sum}</span></div>${strip}</section>
@@ -166,18 +187,18 @@
     const title = (today || n === c.n + 1 ? relDay(n) + ', ' + T.days[dow(n)].toLowerCase() : T.days[dow(n)]) + ', ' + dm(n);
     let rows = '';
     const nextI = today ? L.findIndex((l) => from(l) > c.m) : -1, running = today && L.some((l) => from(l) <= c.m && c.m < to(l));
-    const tag = (r) => (r === D.LIB ? `<div class="big word">${T.lib}</div>` : `<div class="big num">${r}<small>${T.room}</small></div>`);
+    const tag = (r) => (!r ? `<div class="big word">${T.noRoomShort}</div>` : r === D.LIB ? `<div class="big word">${T.lib}</div>` : `<div class="big num">${r}<small>${T.room}</small></div>`);
     L.forEach((l, i) => {
       const gap = i ? from(l) - to(L[i - 1]) : 0, act = `data-act="lesson" data-v="${n}:${i}"`, time = D.SLOTS[l[0]];
       if (i === nextI && !running) rows += `<div class="gap mark"><span><span class="clock num">${hhmm(c.m)}</span></span><span>${!i ? P.before : gap === 40 ? P.big.split(',')[0] : P.brk}</span></div>`;
       else if (gap >= 30 && !(today && from(l) <= c.m)) rows += `<div class="gap"><span></span><span>${gap === 40 ? P.big : P.gap(gap)}</span></div>`;
       const past = today && to(l) <= c.m, on = today && from(l) <= c.m && !past, lead = i === nextI && !running;
-      if (past) { rows += `<div class="t num" style="justify-content:center">${time[0]}</div><button class="les past press" ${act}><b>${T.subj[l[1]]}</b><span>${P.done}</span></button>`; return; }
+      if (past) { rows += `<div class="t num" style="justify-content:center">${time[0]}</div><button class="les past press" ${act}><b>${esc(subjText(l))}</b><span>${P.done}</span></button>`; return; }
       const f = (c.m - from(l)) / (to(l) - from(l));
       rows += `<div class="t num"><b>${time[0]}</b><span>${time[1]}</span>${on ? `<span class="clock" style="--f:${f.toFixed(3)}">${hhmm(c.m)}</span>` : ''}</div>`;
-      const sub = `<span>${para(l)},</span> <span>${T.floor(D.floorOf(l[2])).toLowerCase()}</span>`;
-      if (on || lead) rows += `<button class="les now press" ${act}><span class="k"><span>${on ? P.now : P.nextC}</span><span>${on ? T.home.left(to(l) - c.m) : T.home.soon(from(l) - c.m)}</span></span><b class="n">${T.subj[l[1]]}</b><span class="m">${sub}</span>${tag(l[2])}${on ? `<span class="bar"><i style="--p:${pct(f)}"></i></span>` : ''}</button>`;
-      else rows += `<button class="les press" ${act}><span><b class="n">${T.subj[l[1]]}</b><br><span class="m">${sub}</span></span>${tag(l[2])}</button>`;
+      const ty = typeText(l), sub = `<span>${para(l)}${ty ? ' · ' + esc(ty) : ''},</span> <span>${T.floor(D.floorOf(l[2])).toLowerCase()}</span>`;
+      if (on || lead) rows += `<button class="les now press" ${act}><span class="k"><span>${on ? P.now : P.nextC}</span><span>${on ? T.home.left(to(l) - c.m) : T.home.soon(from(l) - c.m)}</span></span><b class="n">${esc(subjText(l))}</b><span class="m">${sub}</span>${tag(l[2])}${on ? `<span class="bar"><i style="--p:${pct(f)}"></i></span>` : ''}</button>`;
+      else rows += `<button class="les press" ${act}><span><b class="n">${esc(subjText(l))}</b><br><span class="m">${sub}</span></span>${tag(l[2])}</button>`;
     });
     if (today && L.length && nextI < 0 && !running) rows += `<div class="gap mark"><span><span class="clock num">${hhmm(c.m)}</span></span><span>${P.after}</span></div>`;
     if (!L.length) {
@@ -195,7 +216,8 @@
         const L = lessons(mon + d), i = L.findIndex((l) => l[0] === s), l = L[i];
         if (!l) { g += '<span class="c"></span>'; return; }
         const on = mon + d === c.n && from(l) <= c.m && c.m < to(l);
-        g += `<button class="c press${on ? ' on' : ''}" data-act="lesson" data-v="${mon + d}:${i}" aria-label="${T.days[d]}, ${D.SLOTS[s][0]}, ${T.subj[l[1]]}, ${where(l[2])}">${l[2] === D.LIB ? ic('home').replace(IC.home, 'M12 7c-2-1.700-4.700-2-8-2v13c3.300 0 6 .3 8 2 2-1.700 4.700-2 8-2V5c-3.300 0-6 .3-8 2zM12 7v13') : `<b class="num">${l[2]}</b>`}<span>${T.abbr[l[1]]}</span></button>`;
+        const cell = !l[2] ? `<b class="num">${T.noRoomShort}</b>` : l[2] === D.LIB ? ic('home').replace(IC.home, 'M12 7c-2-1.700-4.700-2-8-2v13c3.300 0 6 .3 8 2 2-1.700 4.700-2 8-2V5c-3.300 0-6 .3-8 2zM12 7v13') : `<b class="num">${esc(l[2])}</b>`;
+        g += `<button class="c press${on ? ' on' : ''}" data-act="lesson" data-v="${mon + d}:${i}" aria-label="${T.days[d]}, ${D.SLOTS[s][0]}, ${esc(subjText(l))}, ${esc(where(l[2]))}">${cell}<span>${esc(abbrText(l))}</span></button>`;
       });
     });
     const total = D5.reduce((n, d) => n + lessons(mon + d).length, 0);
@@ -210,6 +232,7 @@
     const fl = st.floor === null ? (best ? best.r.floor : 1) : st.floor;
     const info = !R.live ? (R.over ? X.overT : X.restT)(T.days[d]) : mine ? X.mine(where(mine[2])) : !R.running && s === R.cur ? X.brk(D.SLOTS[s][0]) : '';
     const slots = D.SLOTS.map((t, i) => { const past = R.live && i < R.cur, isNow = R.running && i === R.cur; return `<button data-act="slot" data-v="${i}" class="${isNow ? 'now' : ''}" ${past ? 'disabled' : ''} aria-pressed="${i === s}">${isNow ? X.now : i > 3 ? T.mode.eve : T.para(i + 1)}<b class="num">${t[0]}</b>${past ? X.past : X.free(freeAt(d, i).length)}</button>`; }).join('');
+    const from = st.wasFloor, move = from !== fl || st.wasSlot !== s; st.wasFloor = fl; st.wasSlot = s;
     const isBest = (r) => best && r.no === best.r.no && !mine;
     const list = D.ROOMS.filter((r) => r.floor === fl).map((r) => ({ no: r.no, type: r.type, free: !busy(d, s, r.no), best: isBest(r) }));
     const n = list.filter((r) => r.free).length;
@@ -217,7 +240,7 @@
       <div class="hs slots" role="group" aria-label="${X.slot}" id="slots">${slots}</div>
       ${info ? `<p class="info">${info}</p>` : ''}
       ${best && !mine ? `<button class="bestr press" data-act="room" data-v="${best.r.no}"><span class="l">${best.next ? X.best : X.longest}</span><span class="big num">${best.r.no}</span><span><b>${uName(best.r.no)}</b>${T.floor(best.r.floor)}${best.next ? '. ' + X.why(D.SLOTS[best.next[0]][0], where(best.next[2])) : ''}</span></button>` : ''}
-      <section class="bldg">${ISO.section({ floors: D.FLOORS, sel: fl, rooms: list })}
+      <section class="bldg">${ISO.section({ floors: D.FLOORS, sel: fl, rooms: list, from, move })}
         <div class="floors" role="group" aria-label="${X.floor}">${[...D.FLOORS].reverse().map((f) => `<button data-act="floor" data-v="${f}" aria-pressed="${f === fl}" aria-label="${T.floor(f)}"><b>${f}</b>${X.free(D.ROOMS.filter((r) => r.floor === f && !busy(d, s, r.no)).length)}</button>`).join('')}</div></section>
       <section class="sec" style="margin-top:18px"><div class="sec-h"><h2>${T.floor(fl)}</h2><span>${X.count(n, list.length)}</span></div>
         <div class="rl">${list.sort((a, b) => b.free - a.free).map((r) => { const u = until(d, s, r.no); return `<button class="press ${r.free ? '' : 'off'}" data-act="room" data-v="${r.no}"><b class="num">${r.no}</b><em>${r.free ? (u === END ? X.untilEnd : X.until(D.SLOTS[u][0])) : X.busy}</em>${X.types[r.type]}</button>`; }).join('')}</div></section>
@@ -231,7 +254,7 @@
   const fTotal = () => (F.kind === 'break' ? BREAK[F.mins] : F.mins) * 60;
   const fDone = () => (F.state === 'done' ? F.mins : F.state === 'idle' ? 0 : Math.floor((fTotal() - fLeft()) / 60));
   const fSave = () => store.set('focus', F);
-  const litWin = (f, i, cols, scale) => { const k = (f - 1) * cols + i, on = fDone() * (scale || 1); return k < Math.floor(on) ? 2 : k === Math.floor(on) && F.state === 'run' ? 3 : 0; };
+  const litWin = (f, i, cols, scale) => { const k = (f - 1) * cols + i, on = fDone() * (scale || 1); return k < Math.floor(on) - 1 ? 2 : k < Math.floor(on) ? 4 : k === Math.floor(on) && (F.state === 'run' || F.state === 'idle') ? 3 : 0; };
   const fmt = (s) => num(Math.floor(s / 60)) + ':' + num(s % 60);
   function logFocus(m) { if (m < 1) return; const L = store.get('log', {}), k = now().n; L[k] = (L[k] || 0) + m; store.set('log', L); }
   function fFinish() {
@@ -243,6 +266,7 @@
     const cols = F.mins / 5, brk = F.kind === 'break';
     return ISO.tower({ W: 118, D: 62, FH: 23, cols, full: F.state === 'done' || brk, win: (f, i) => (brk || F.state === 'done' ? 2 : litWin(f, i, cols)) });
   }
+  const glow = () => (F.kind === 'break' || F.state === 'done' ? 1 : (0.18 + 0.82 * fDone() / F.mins).toFixed(2));
   function focusSub() { const X = T.focus; return F.kind === 'break' ? X.brkX : F.state === 'idle' ? X.ready(F.mins) : F.state === 'done' ? X.doneX(F.mins) : X.lit(fDone(), F.mins); }
   function focus() {
     const X = T.focus, brk = F.kind === 'break', wk = weekLog(), sum = wk.reduce((a, b) => a + b, 0), td = dow(now().n);
@@ -250,7 +274,7 @@
       : F.state === 'done' ? `<div class="fbtn"><button class="btn sec" data-act="freset">${X.again}</button><button class="btn pri" data-act="fbreak">${X.brkGo(BREAK[F.mins])}</button></div>`
         : `<div class="fbtn"><button class="btn sec" data-act="fstop">${X.stop}</button><button class="btn pri" data-act="fpause">${F.state === 'run' ? X.pause : X.resume}</button></div>`;
     return `<div class="fx"><header class="head"><div class="grow"><h1>${brk ? X.brk : X.title}</h1><p>${X.sub}</p></div></header>
-      <div id="fiso">${focusIso()}</div>
+      <div id="fiso" style="--g:${glow()}">${focusIso()}</div>
       ${F.state === 'done' ? `<h2 style="text-align:center;font-size:28px;margin:10px 0 6px">${X.doneT}</h2>` : `<div class="time num" id="ftime" role="timer">${fmt(fLeft())}</div>`}<p class="dim" id="fsub" style="text-align:center;font-size:14px">${focusSub()}</p>
       ${F.place && !brk ? `<span class="chip place">${X.place(F.place)}</span>` : ''}${act}
       <section class="week"><div class="sec-h" style="margin:0"><h2>${X.week}</h2><span>${X.total(sum)}</span></div><div class="cols">${wk.map((m, i) => `<div class="${i === td ? 'cur' : ''}"><span class="stack">${[0, 1, 2, 3, 4].map((k) => `<i class="${m > k * 25 ? 'on' : ''}"></i>`).join('')}</span>${T.short[i]}</div>`).join('')}</div><p class="note" style="margin-top:12px">${X.saved}</p></section></div>`;
@@ -259,7 +283,7 @@
   /* ---------- 5. Profil ---------- */
   function profile() {
     const X = T.me, total = G().week.reduce((n, d) => n + d.length, 0), sum = weekLog().reduce((a, b) => a + b, 0);
-    return `<header class="head"><h1>${X.title}</h1></header>
+    return `<header class="head"><div class="grow"><h1>${X.title}</h1><p>${esc(me.group)}</p></div></header>
       <div class="me-card"><div class="idc-wrap">${idCard()}</div>${picker()}</div>
       <div class="stats"><div><b class="num">${X.lessons(total)}</b>${X.stats[0]}</div><div><b>${T.dur(sum)}</b>${X.stats[1]}</div></div>
       <div class="list">
@@ -281,12 +305,12 @@
       const c = (me.course.match(/\d/) || ['1'])[0];
       return `${head(T.edit.title)}<div class="fld"><label for="iName">${T.edit.name}</label><input id="iName" maxlength="60" autocomplete="name" value="${esc(me.name)}"></div>
         <div class="fld"><label>${T.edit.course}</label><div class="seg" id="iCourse">${[1, 2, 3, 4].map((n) => `<button data-act="course" data-v="${n}" aria-pressed="${+c === n}">${n}</button>`).join('')}</div></div>
-        <div class="fld"><label for="iGroup">${T.edit.group}</label><input id="iGroup" maxlength="48" value="${esc(me.group)}"></div>
+        <div class="fld"><label for="iGroup">${T.edit.group}</label><select id="iGroup">${D.GROUP_LIST.map((g) => `<option value="${esc(g)}"${g === G().name ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
         <div class="two"><button class="btn sec" data-act="close">${T.cancel}</button><button class="btn pri" data-act="save">${T.save}</button></div>`;
     }
     if (s.type === 'lesson') {
-      const l = lessons(s.n)[s.i], f = D.floorOf(l[2]);
-      return `${head(T.subj[l[1]], T.days[dow(s.n)] + ', ' + dm(s.n) + ', ' + para(l))}<div class="where"><div>${roomBig(l[2])}<p><b class="num">${D.SLOTS[l[0]].join('–')}</b><br>${T.floor(f)}</p></div>${ISO.tower({ hot: f })}</div><p class="note" style="margin:0">${T.sample(G().name)}</p>`;
+      const l = lessons(s.n)[s.i], f = D.floorOf(l[2]), ty = typeText(l);
+      return `${head(esc(subjText(l)), T.days[dow(s.n)] + ', ' + dm(s.n) + ', ' + para(l) + (ty ? ' · ' + esc(ty) : ''))}<div class="where"><div>${roomBig(l[2])}<p><b class="num">${D.SLOTS[l[0]].join('–')}</b><br>${T.floor(f)}</p></div>${f ? ISO.tower({ hot: f }) : ISO.tower({})}</div><p class="note" style="margin:0">${esc(T.sample(G().name))}</p>`;
     }
     const X = T.rooms, r = D.ROOMS.find((x) => x.no === s.no), R = roomDay(), cur = st.tab === 2 && st.slot !== null && !(R.live && st.slot < R.cur) ? st.slot : R.cur, ok = !busy(R.d, cur, r.no), u = until(R.d, cur, r.no);
     const name = D.SPECIAL[r.no] ? D.SPECIAL[r.no][st.lang === 'uz' ? 0 : 1] : X.types[r.type];
@@ -331,7 +355,7 @@
   tgDo((t) => t.BackButton.onClick(() => (st.sheet ? closeSheet() : go(0))));
   let tt = 0;
   function toast(m) { const e = $('#toast'); e.firstElementChild.textContent = m; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2200); }
-  function go(i) { if (i === st.tab && screen === 'main') { pane.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; } st.tab = i; st.pick = st.back = false; if (i === 1) { st.off = 0; st.day = null; st.view = 0; } if (i === 2) { st.slot = st.floor = null; } haptic(); render({ swap: true }); }
+  function go(i) { if (i === st.tab && screen === 'main') { pane.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; } st.tab = i; st.pick = st.back = false; if (i === 1) { st.off = 0; st.day = null; st.view = 0; } if (i === 2) { st.slot = st.floor = st.wasSlot = null; st.wasFloor = undefined; } haptic(); render({ swap: true }); }
 
   /* ---------- Kirish sahnasi ---------- */
   const gate = $('#gate'), canvas = $('#gateCanvas');
@@ -403,9 +427,10 @@
     setTimeout(() => { if (screen !== 'gate' && g3) { g3.destroy(); g3 = null; } }, 500);
   }
   function startDaily() {
-    $('#daily').innerHTML = ISO.tower({ win: () => 2, full: 1 }) + '<b>MyIUSI</b>'; show('daily');
-    after(calm.matches ? 300 : 1150, () => { clear(); render({ swap: true }); show('main'); });
+    $('#daily').innerHTML = ISO.tower({ win: () => 2, full: 1 }) + `<div><b>MyIUSI</b><span>${T.home.hello(esc(me.name.split(' ')[0]))}</span></div>`; show('daily');
+    after(calm.matches ? 300 : 1150, () => { leaveDaily(); });
   }
+  function leaveDaily() { if (screen !== 'daily') return; clear(); render({ swap: true }); show('main'); }
 
   /* ---------- 3D karta: barmoq ortidan egiladi ---------- */
   function tilt(c, x, y) { c.style.setProperty('--ry', x * 24 + 'deg'); c.style.setProperty('--rx', -y * 18 + 'deg'); c.style.setProperty('--gx', x * 60); }
@@ -452,9 +477,9 @@
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled && !(entering && b.dataset.act !== 'skip')) ACT[b.dataset.act](b.dataset.v, b); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeSheet();
-    if (e.key === 'Tab' && st.sheet) { const f = $$('button, input', $('#sheet')), a = document.activeElement; if (e.shiftKey ? a === f[0] : a === f[f.length - 1]) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
+    if (e.key === 'Tab' && st.sheet) { const f = $$('button, input, select', $('#sheet')), a = document.activeElement; if (e.shiftKey ? a === f[0] : a === f[f.length - 1]) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
   });
-  $('#daily').addEventListener('click', () => { clear(); render({ swap: true }); show('main'); });
+  $('#daily').addEventListener('click', leaveDaily);
   // Jadvalda kunlarni surib almashtirish
   let sw = null;
   pane.addEventListener('touchstart', (e) => { sw = e.target.closest('#swipe') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
@@ -470,7 +495,7 @@
   setInterval(() => {
     if (F.state === 'run' && fLeft() <= 0) { fFinish(); if (screen === 'main') render(); return; }
     if (screen !== 'main') return;
-    if (st.tab === 3 && F.state === 'run') { const t = $('#ftime'); if (t) t.textContent = fmt(fLeft()); if (fDone() !== lastDone) { lastDone = fDone(); $('#fiso').innerHTML = focusIso(); $('#fsub').textContent = focusSub(); } }
+    if (st.tab === 3 && F.state === 'run') { const t = $('#ftime'); if (t) t.textContent = fmt(fLeft()); if (fDone() !== lastDone) { lastDone = fDone(); $('#fiso').innerHTML = focusIso(); $('#fiso').style.setProperty('--g', glow()); $('#fsub').textContent = focusSub(); } }
     if (now().m !== lastM) { lastM = now().m; if (st.tab < 3 && !st.sheet) render(); }
   }, 1000);
 

@@ -1,6 +1,7 @@
 require('dotenv').config();
 const TelegramBot = require('node-telegram-bot-api');
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -28,15 +29,30 @@ console.log('🤖 My • IUSI Test Bot ishga tushdi!');
 const users = new Map();
 const pendingStep = new Map(); // chatId -> 'name' | 'group'
 
-const GROUPS_SAMPLE = [
-  '26-01 YURISPRUDENSIYA',
-  '26-02 IQTISODIYOT',
-  '26-03 Sun\'iy intellekt',
-  '26-04 Axborot xavfsizligi',
-  '26-05 КИБЕРБЕЗОПАСНОСТЬ',
-  '26-08 TURIZM',
-  '26K-01 YURISPRUDENSIYA (Kechki)'
-];
+// Barcha 52 ta guruhni asosiy jadvaldan (faqat o‘qish rejimida) yuklash
+const SCHEDULES_PATH = path.resolve(__dirname, '..', 'MyIUSI bot', 'schedules.json');
+let ALL_GROUPS = [];
+try {
+  const raw = JSON.parse(fs.readFileSync(SCHEDULES_PATH, 'utf8'));
+  ALL_GROUPS = Object.keys(raw).sort((a, b) => {
+    const ea = /^\s*\d{2}K/i.test(a) ? 1 : 0;
+    const eb = /^\s*\d{2}K/i.test(b) ? 1 : 0;
+    if (ea !== eb) return ea - eb;
+    return a.localeCompare(b, 'uz');
+  });
+  console.log(`📚 Jami guruhlar yuklandi: ${ALL_GROUPS.length} (kechki: ${ALL_GROUPS.filter((g) => /^\s*\d{2}K/i.test(g)).length})`);
+} catch (err) {
+  console.warn('⚠️ schedules.json o‘qilmadi, zahira ro‘yxat ishlatiladi:', err.message);
+  ALL_GROUPS = [
+    '26-01 YURISPRUDENSIYA',
+    '26-02 IQTISODIYOT',
+    '26-03 Sun\'iy intellekt',
+    '26-04 Axborot xavfsizligi',
+    '26-05 КИБЕРБЕЗОПАСНОСТЬ',
+    '26-08 TURIZM',
+    '26K-09 Iqtisodiyot'
+  ];
+}
 
 function getUser(userId) {
   const id = String(userId);
@@ -50,6 +66,7 @@ function buildMiniAppUrl(u) {
   if (!MINIAPP_URL || !MINIAPP_URL.startsWith('https://')) return null;
   const url = new URL(MINIAPP_URL);
   url.searchParams.set('v', String(Date.now()));
+  if (u.lang) url.searchParams.set('lang', u.lang);
   if (u.name) url.searchParams.set('name', u.name);
   if (u.course) url.searchParams.set('course', u.course);
   if (u.group) url.searchParams.set('group', u.group);
@@ -169,7 +186,9 @@ bot.on('callback_query', async (query) => {
   }
 
   if (data.startsWith('grp:')) {
-    u.group = data.slice('grp:'.length);
+    const rawVal = data.slice('grp:'.length);
+    const idx = Number(rawVal);
+    u.group = Number.isInteger(idx) && ALL_GROUPS[idx] ? ALL_GROUPS[idx] : rawVal;
     pendingStep.delete(String(chatId));
     return sendMiniAppLaunch(chatId, u);
   }
@@ -188,18 +207,27 @@ bot.on('message', async (msg) => {
   }
 
   if (step === 'group') {
-    const norm = (s) => s.toLowerCase().replace(/['‘ʻʼ’`]/g, '');
+    const norm = (s) => String(s || '').toLowerCase().replace(/['‘ʻʼ’`]/g, '').replace(/\s+/g, ' ').trim();
     const q = norm(msg.text.trim());
-    const matches = GROUPS_SAMPLE.filter((g) => norm(g).includes(q));
+    const matches = ALL_GROUPS
+      .map((name, idx) => ({ name, idx }))
+      .filter((g) => norm(g.name).includes(q));
     if (matches.length === 0) {
-      u.group = msg.text.trim();
+      return bot.sendMessage(
+        chatId,
+        '⚠️ Bunday guruh topilmadi. Raqami yoki yo‘nalishi bilan qayta yozing (masalan: <code>26-04</code> yoki <code>26K-04</code>):',
+        { parse_mode: 'HTML' }
+      );
+    }
+    if (matches.length === 1) {
+      u.group = matches[0].name;
       pendingStep.delete(String(chatId));
       return sendMiniAppLaunch(chatId, u);
     }
-    return bot.sendMessage(chatId, '👇 <b>Guruhingizni tanlang:</b>', {
+    return bot.sendMessage(chatId, '👇 <b>Guruhingizni (raqami va yo‘nalishi bilan) tanlang:</b>', {
       parse_mode: 'HTML',
       reply_markup: {
-        inline_keyboard: matches.map((g) => [{ text: `🏫 ${g}`, callback_data: `grp:${g.slice(0, 48)}` }])
+        inline_keyboard: matches.slice(0, 20).map((g) => [{ text: `🏫 ${g.name}`, callback_data: `grp:${g.idx}` }])
       }
     });
   }

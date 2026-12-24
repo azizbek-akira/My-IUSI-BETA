@@ -10,10 +10,10 @@ window.IUSI_T = (() => {
     mode: { day: 'Kunduzgi', eve: 'Kechki' }, dur: uzDur,
     subj: ['O‘zbekistonning eng yangi tarixi', 'Akademik yozuv', 'Ingliz tili', 'Creative hours', 'Dasturlash', 'Hisob (Calculus)', 'Fizika', 'Iqtisodiyotda AKT', 'Iqtisodiyot nazariyasi', 'Iqtisodiy ta’limotlar tarixi'],
     abbr: ['Tarix', 'Yozuv', 'Ingliz', 'Creative', 'Dastur', 'Hisob', 'Fizika', 'AKT', 'Nazariya', 'Ta’limot'],
-    para: (n) => (n > 4 ? 'Kechki ' + (n - 4) + '-para' : n + '-para'), room: 'xona', roomN: (n) => n + '-xona', floor: (f) => (f < 0 ? 'Yerto‘la' : f + '-qavat'), lib: 'Kutubxona',
-    sample: (g) => 'Namuna: ' + g + ' jadvali',
+    para: (n) => (n > 4 ? 'Kechki ' + (n - 4) + '-para' : n + '-para'), room: 'xona', roomN: (n) => n + '-xona', floor: (f) => (f < 0 ? 'Yerto‘la' : f ? f + '-qavat' : 'Xona ko‘rsatilmagan'), lib: 'Kutubxona', noRoom: 'Xona ko‘rsatilmagan', noRoomShort: '—',
+    sample: (g) => g + ' dars jadvali',
     // Kirish
-    gate: { title: 'Talaba kartangiz tayyor', sub: 'Ma’lumotlar to‘g‘ri bo‘lsa, tasdiqlab kiring', go: 'Tasdiqlash va kirish', edit: 'Ma’lumotni tuzatish', check: 'Tekshirilmoqda', ok: 'Ruxsat berildi', hi: 'Xush kelibsiz!', skip: 'O‘tkazib yuborish' },
+    gate: { title: 'Talaba kartangiz tayyor', sub: 'Ma’lumotlarni tekshirib, tasdiqlang', go: 'Tasdiqlash va kirish', edit: 'Ma’lumotni tuzatish', check: 'Tekshirilmoqda', ok: 'Ruxsat berildi', hi: 'Xush kelibsiz!', skip: 'O‘tkazib yuborish' },
     card: { flip: 'Kartani aylantirish', front: 'Old tomoni', back: 'Orqa tomoni', group: 'Guruh', shift: 'Smena', course: 'Kurs', id: 'ID raqam', demo: 'Beta namunasi. Universitet turniketida ishlamaydi.', idSample: 'namuna', avatar: 'Rasmni almashtirish' },
     edit: { title: 'Ma’lumotni tuzatish', name: 'Ism-familiya', course: 'Kurs', group: 'Guruh', done: 'Saqlandi' }, courseN: (n) => n + '-kurs', major: 'IUSI talabasi',
     // Asosiy
@@ -35,7 +35,7 @@ window.IUSI_T = (() => {
     rooms: {
       title: 'Bo‘sh xonalar', now: 'Hozir', past: 'O‘tdi', free: (n) => n + ' bo‘sh', slot: 'Para tanlash', floor: 'Qavat tanlash', best: 'Sizga eng qulayi', longest: 'Eng uzoq bo‘sh turadigani', until: (h) => h + ' gacha bo‘sh', untilEnd: 'Kun oxirigacha bo‘sh', cell: (h) => h + ' gacha', cellEnd: 'oxirigacha',
       why: (h, r) => 'Keyingi darsingiz ' + h + ' da, ' + r, busy: 'Band', isFree: 'Bo‘sh', types: ['Auditoriya', 'Ma’ruza zali', 'Maxsus xona'], count: (n, all) => all + ' ta xonadan ' + n + ' tasi bo‘sh', mine: (r) => 'Bu parada darsingiz bor: ' + r,
-      restT: (d) => 'Bugun dars yo‘q. ' + d + ' kuni bo‘yicha ko‘rsatyapmiz.', overT: (d) => 'Bugungi darslar tugadi. ' + d + ' kuni bo‘yicha ko‘rsatyapmiz.', brk: (h) => 'Tanaffus. Quyidagilar ' + h + ' dan keyin ham bo‘sh.', source: 'Namuna. Dars jadvali bo‘yicha hisoblangan, qavat rejasi shartli.',
+      restT: (d) => 'Bugun dars yo‘q. ' + d + ' kuni bo‘yicha ko‘rsatyapmiz.', overT: (d) => 'Bugungi darslar tugadi. ' + d + ' kuni bo‘yicha ko‘rsatyapmiz.', brk: (h) => 'Tanaffus. Quyidagilar ' + h + ' dan keyin ham bo‘sh.', source: 'Dars jadvali bo‘yicha hisoblangan, qavat rejasi shartli.',
       focus: 'Shu yerda fokusni boshlash', day: 'Kun davomida', hint: 'Qavatni bosing, ichi ochiladi', all: 'Bu qavatda hamma xona band'
     },
     // Fokus
@@ -46,7 +46,7 @@ window.IUSI_T = (() => {
     // Profil
     me: {
       title: 'Profil', lang: 'Til', fx: 'Kirish sahnasi', fxs: ['Avto', '3D', '2D'], fxX: { auto: 'Telefon kuchiga qarab tanlanadi', '3d': 'Doim 3D bino', '2d': 'Yengil 2D ko‘rinish' }, replay: 'Kirishni qayta ko‘rish', edit: 'Ma’lumotni tuzatish', site: 'IUSI sayti', note: 'Fikr yozish', soon: 'Tez orada',
-      stats: ['Haftalik darslar', 'Shu hafta fokus'], lessons: (n) => n + ' ta', about: 'MyIUSI Beta. Jadval va xonalar namuna ma’lumot.'
+      stats: ['Haftalik darslar', 'Shu hafta fokus'], lessons: (n) => n + ' ta', about: 'MyIUSI Beta. Barcha 52 ta guruh jadvali ulangan. O‘qituvchi ismlari ochiq saytda yashirilgan.'
     }
   };
   const ru = {
@@ -56,8 +56,8 @@ window.IUSI_T = (() => {
     mode: { day: 'Дневная', eve: 'Вечерняя' }, dur: ruDur,
     subj: ['Новейшая история Узбекистана', 'Академическое письмо', 'Английский язык', 'Creative hours', 'Программирование', 'Исчисление', 'Физика', 'ИКТ в экономике', 'Экономическая теория', 'История экономических учений'],
     abbr: ['История', 'Письмо', 'Англ.', 'Creative', 'Прогр.', 'Исчисл.', 'Физика', 'ИКТ', 'Теория', 'Учения'],
-    para: (n) => (n > 4 ? n - 4 + ' вечерняя пара' : n + ' пара'), room: 'ауд.', roomN: (n) => 'ауд. ' + n, floor: (f) => (f < 0 ? 'Цоколь' : f + ' этаж'), lib: 'Библиотека',
-    sample: (g) => 'Пример: расписание ' + g,
+    para: (n) => (n > 4 ? n - 4 + ' вечерняя пара' : n + ' пара'), room: 'ауд.', roomN: (n) => 'ауд. ' + n, floor: (f) => (f < 0 ? 'Цоколь' : f ? f + ' этаж' : 'Ауд. не указана'), lib: 'Библиотека', noRoom: 'Ауд. не указана', noRoomShort: '—',
+    sample: (g) => 'Расписание ' + g,
     gate: { title: 'Ваша карта студента готова', sub: 'Если данные верны, подтвердите и входите', go: 'Подтвердить и войти', edit: 'Исправить данные', check: 'Проверяем', ok: 'Доступ разрешён', hi: 'Добро пожаловать!', skip: 'Пропустить' },
     card: { flip: 'Перевернуть карту', front: 'Лицевая сторона', back: 'Обратная сторона', group: 'Группа', shift: 'Смена', course: 'Курс', id: 'ID', demo: 'Образец бета-версии. На турникете университета не работает.', idSample: 'пример', avatar: 'Сменить картинку' },
     edit: { title: 'Исправить данные', name: 'Имя и фамилия', course: 'Курс', group: 'Группа', done: 'Сохранено' }, courseN: (n) => n + ' курс', major: 'Студент IUSI',
@@ -77,7 +77,7 @@ window.IUSI_T = (() => {
     rooms: {
       title: 'Свободные аудитории', now: 'Сейчас', past: 'Прошла', free: (n) => n + ' своб.', slot: 'Выбор пары', floor: 'Выбор этажа', best: 'Удобнее всего для вас', longest: 'Свободна дольше всех', until: (h) => 'Свободна до ' + h, untilEnd: 'Свободна до конца дня', cell: (h) => 'до ' + h, cellEnd: 'до конца',
       why: (h, r) => 'Ваша следующая пара в ' + h + ', ' + r, busy: 'Занята', isFree: 'Свободна', types: ['Аудитория', 'Лекционный зал', 'Спецкабинет'], count: (n, all) => 'Свободно ' + n + ' из ' + all, mine: (r) => 'В это время у вас пара: ' + r,
-      restT: (d) => 'Сегодня пар нет. Показываем день: ' + d.toLowerCase() + '.', overT: (d) => 'Пары закончились. Показываем день: ' + d.toLowerCase() + '.', brk: (h) => 'Перерыв. Эти аудитории свободны и после ' + h + '.', source: 'Пример. Рассчитано по расписанию, план этажа условный.',
+      restT: (d) => 'Сегодня пар нет. Показываем день: ' + d.toLowerCase() + '.', overT: (d) => 'Пары закончились. Показываем день: ' + d.toLowerCase() + '.', brk: (h) => 'Перерыв. Эти аудитории свободны и после ' + h + '.', source: 'Рассчитано по расписанию, план этажа условный.',
       focus: 'Начать фокус здесь', day: 'В течение дня', hint: 'Нажмите на этаж, он откроется', all: 'На этом этаже всё занято'
     },
     focus: {
@@ -86,7 +86,7 @@ window.IUSI_T = (() => {
     },
     me: {
       title: 'Профиль', lang: 'Язык', fx: 'Сцена входа', fxs: ['Авто', '3D', '2D'], fxX: { auto: 'Зависит от мощности телефона', '3d': 'Всегда 3D здание', '2d': 'Лёгкий 2D вид' }, replay: 'Посмотреть вход ещё раз', edit: 'Исправить данные', site: 'Сайт IUSI', note: 'Написать отзыв', soon: 'Скоро',
-      stats: ['Пар в неделю', 'Фокус за неделю'], lessons: (n) => String(n), about: 'MyIUSI Бета. Расписание и аудитории показаны для примера.'
+      stats: ['Пар в неделю', 'Фокус за неделю'], lessons: (n) => String(n), about: 'MyIUSI Бета. Подключено расписание всех 52 групп. Имена преподавателей скрыты.'
     }
   };
   return { uz, ru };
