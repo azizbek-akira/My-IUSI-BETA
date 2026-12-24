@@ -139,8 +139,26 @@ padding-bottom: calc(105px + env(safe-area-inset-bottom));
 - Xonalar’da tanlangan qavat ekranda bir joyda turadi, qavat almashganda bino lift kabi siljiydi.
 - **2D** ishlatiladi: karta tekshiruvida, WebGL yo‘q yoki telefon kuchsiz bo‘lsa, `prefers-reduced-motion` yoqilganda, yoki talaba Profil’da 2D’ni tanlasa.
 - Shrift `Manrope`. Ikonkalar bitta chiziqli SVG to‘plamdan (`IC`, `js/app.js`), emoji ishlatilmaydi.
-- Ichki almashtirgichlar (til, Kun/Hafta, 3D/2D) tanlanganda `#2E64C8` fon va oq matn. Yorug‘ yuza `#DCE8FF` faqat tanlangan kun, para, qavat va yongan derazalar uchun. Yashil faqat "ruxsat berildi" va tavsiya etilgan bo‘sh xona uchun.
+- Ichki almashtirgichlar (til, Kun/Hafta, 3D/2D) tanlanganda `#2E64C8` fon va oq matn. Yorug‘ yuza `#DCE8FF` faqat tanlangan kun, para, qavat va yongan derazalar uchun. Yashil faqat "ruxsat berildi", tavsiya etilgan bo‘sh xona va bo‘sh vaqt (o‘ziniki yoki ikki guruhniki) uchun.
 - Namuna ma’lumot ekranda "Namuna" deb yoziladi. O‘qituvchi ismlari `public/` ichiga qo‘yilmaydi.
+
+### Kunlik jadval: vaqt lineykasi va karta-stek
+
+- Vaqt hisobi `js/time.js` da, DOM’siz sof funksiyalar. 30 daqiqadan qisqa oraliq tanaffus, undan uzuni yashil karta. Oxirgi darsdan keyin ham yashil karta chiqadi.
+- Oldingi karta 200px, radius 26px. Orqadagi kartalarning faqat bir qatori (vaqt, fan, xona) ko‘rinadi va shu qator bosiladi, balandligi 48–50px.
+- Kartalarda `backdrop-filter` yo‘q, foni to‘liq. Orqadagisi qoplama (`.shade`) bilan xiralashadi, matn shaffof qilinmaydi.
+- Surishda faqat `transform` va `opacity` o‘zgaradi, sahifa qayta chizilmaydi. Karta dock ostida qolgan bo‘lsa yoki stek tugasa, sahifaning o‘zi suriladi.
+- Kuchsiz telefon, 2D yoki `prefers-reduced-motion`: kartalar kichraymaydi va barmoqqa ergashmaydi (`.stk.lite`).
+- Lineyka: och ko‘k tanlangan dars, yashil bo‘sh vaqt, igna `#8DB6FF` hozirgi vaqt. Boshqa kunda igna yo‘q. Klaviaturada strelkalar bilan ishlaydi.
+
+### Guruhlar kesishmasi
+
+- `Jadval` ichidagi ekran, dock’da alohida bo‘lim emas. Orqaga tugmasi Kunlik jadvalga qaytaradi.
+- Kunduzgi talabaga faqat kunduzgi, kechki talabaga faqat kechki guruhlar chiqadi.
+- Bir xil raqam bir necha yo‘nalishda bor, shuning uchun raqam yonida doim yo‘nalish yoziladi.
+- 1 daqiqa = 1.15px. O‘z ustuni yorqin ko‘k, ikkinchisi to‘qroq ko‘k, bo‘sh para uzuq chiziqli, umumiy bo‘sh vaqt ikkala ustunni kesib o‘tadigan yashil ko‘prik.
+- Bugun o‘tib ketgan vaqt uchrashish uchun taklif qilinmaydi.
+- Oshxona: 010-xona, -1-qavat, 09:00 da ochiladi. Yopilish vaqti noma’lum, ekranda yozilmaydi.
 
 ### Haqiqiy binodan olingan belgilar
 
@@ -152,7 +170,14 @@ padding-bottom: calc(105px + env(safe-area-inset-bottom));
 - Soddalashtirilgan joylari: ustunli oynalar 3 qator (haqiqatda 4 ta), turniketlar 4 ta (haqiqatda 5 ta), zina past. Orqa fasad va `Xonalar`dagi xonalar joylashuvi sxema.
 - Kirishda kamera avval butun binoni ko‘rsatadi, keyin eshikka yaqinlashadi, ruxsatdan so‘ng zalga kiradi.
 
+- Izometrik mini binoda ham shu belgilar bor (`facade()`, `js/iso.js`): teshikli panel, derazalar orasidagi ustunlar, gerb va uning ostidagi uch qator yozuv, romb panjara, kirish ustunlari. Yonadigan derazalar soni o‘zgarmaydi: 15, 25 yoki 50.
+
 ### Izometrik bino: yorug‘lik va holatlar
+
+- Qavat ochilganda hamma xona birinchi kadrdan ko‘rinadi, animatsiya faqat ko‘tarilish.
+- Xona raqami hamma joyda `508-xona` (ruscha `ауд. 508`) ko‘rinishida.
+- Kirish kartasida faqat bitta tahrirlash yo‘li bor: `Ma’lumotni tuzatish`. Avatar Profil’da almashtiriladi. Haqiqiy ID ulanmaguncha raqam o‘rniga `Namuna` yoziladi.
+- 3D sahna ustidagi yozuv to‘q pill ichida turadi, `blur` ishlatilmaydi.
 
 - Uch tomonlama yorug‘lik: tepa yuza eng och, chap yuza o‘rta, o‘ng yuza eng to‘q. Masalan bo‘sh xona: `#DCE8FF`, `#9DBDF5`, `#7399DC`.
 - Xona holati rangdan tashqari shakl bilan ham bildiriladi: bo‘sh xona ko‘tarilgan plita, band xona past va shtrixli, tanlangan xona yana ko‘tariladi va oq hoshiya oladi. Yonida "Bo‘sh / Band" izohi turadi.

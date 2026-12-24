@@ -12,7 +12,7 @@ window.IUSI_ISO = (() => {
   // Haqiqiy fasad bo‘laklari. Chap yuz (ko‘cha tomoni): beton qanot, teshikli panel, ustunli oynalar, gerbli devor.
   // O‘ng yuz: och panellar orasidagi tor derazalar.
   function plan(o) {
-    const tw = o.tw || o.W * 0.21, pw = o.W * 0.06, bay = (o.W - tw - pw - 4) / o.cols, n = Math.round(o.cols * 0.42), wing = 2 + n * bay;
+    const tw = o.tw || o.W * 0.21, pw = o.pw || o.W * 0.06, bay = (o.W - tw - pw - 4) / o.cols, n = Math.round(o.cols * 0.42), wing = 2 + n * bay;
     return { tw, pw, bay, n, wing, x: (i) => 2 + i * bay + (i >= n ? pw : 0) };
   }
   function storey(o, f, z) {
@@ -36,7 +36,7 @@ window.IUSI_ISO = (() => {
     let s = top(0, W, 0, D, z, 'roof') + top(4, W - 4, 4, D - 4, z, 'roof in');
     s += block(a, b, D * 0.08, y1, z, z + h, 'cap') + right(D * 0.14, y1 - 4, z + 2.500, z + h - 2, b, 'w w1');      // tomdagi yorug‘lik fonari
     s += block(0, q.wing, D - 14, D, z, z + 5, 'cap c') + block(W - q.tw, W, D - 7, D, z, z + 4, 'cap c') + right(D - 5.500, D - 1.500, z, z + 7, W, 'fin');
-    const p = P(W - q.tw / 2, D, z - o.FH * 0.72), k = r1(Math.min(q.tw * 0.86, o.FH * 1.250));
+    const p = P(W - q.tw / 2 - (o.lat || 0) / 2, D, z - o.FH * 0.72), k = r1(Math.min(q.tw * 0.86, o.FH * 1.250));
     return s + `<g class="crest" transform="matrix(.866 .5 0 1 ${p[0]} ${p[1]}) scale(${k})"><path d="M-.42-.5H.42V.05Q.4.38 0 .56-.4.38-.42.05Z"/><path class="x" d="M0-.5V.54M-.42 0H.42"/></g>`;
   }
   function frame(o, zTop, zBot, pad) {
@@ -46,12 +46,31 @@ window.IUSI_ISO = (() => {
   }
   const shadow = (o) => `<ellipse class="gnd" cx="${r1((o.W - o.D) * C / 2)}" cy="${r1((o.W + o.D) / 4 + 6)}" rx="${r1((o.W + o.D) * 0.47)}" ry="${r1((o.W + o.D) * 0.25)}"/>`;
 
+  // Haqiqiy fasad belgilari butun balandlik bo‘ylab: teshikli panel, g‘isht ustunlar, gerb osti yozuvi, romb panjara, kirish ustunlari
+  function facade(o) {
+    const { W, D, FH } = o, q = plan(o), H = o.floors * FH, L = o.lat, e = W - L;
+    const ln = (x0, z0, x1, z1) => { const a = P(x0, D, z0), b = P(x1, D, z1); return `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`; };
+    let s = '', d = '';
+    for (let k = 0; k < 3; k++) d += ln(q.wing + q.pw * (k + 0.8) / 3.6, FH * 1.12 + (k % 2) * 1.4, q.wing + q.pw * (k + 0.8) / 3.6, H - 2);
+    s += `<path class="perf" d="${d}"/>`; d = '';
+    for (let i = q.n; i <= o.cols; i++) { const x = i === o.cols ? W - q.tw - 0.4 : q.x(i); d += ln(x, FH * 1.02, x, H - 0.6); }
+    s += `<path class="pier" d="${d}"/>` + left(e, W, 0, H, D, 'latb'); d = '';
+    const st = L * 1.7, m = Math.round(H / st), h = H / m;
+    for (let k = 0; k < m; k++) d += ln(e, k * h, W, (k + 1) * h) + ln(W, k * h, e, (k + 1) * h);
+    s += `<path class="lat" d="${d}"/>`; d = '';
+    const mid = W - (q.tw + L) / 2, sw = (q.tw - L) * 0.36;
+    [1, 0.86, 0.68].forEach((k, i) => { const z = H - FH * 1.52 - i * FH * 0.15; d += ln(mid - sw * k, z, mid + sw * k, z); });
+    s += `<path class="sgn" stroke-width="${r1(FH * 0.075)}" d="${d}"/>`;
+    [q.wing + 0.5, q.wing + q.pw + q.bay * 1.4].forEach((x) => { s += left(x, x + 1.7, 0, FH * 0.86, D + 4, 'col'); });
+    return s + left(0, q.wing, H - 1.6, H + 5, D, 'brow');
+  }
+
   // Oddiy bino. hot: yoritilgan qavat, win(f,i): deraza holati (0 o‘chiq, 1 xira, 2 yoniq, 3 hozir yonyapti)
   function tower(opts) {
-    const o = Object.assign({ W: 82, D: 70, FH: 19, floors: 5, cols: 5, cls: '' }, opts);
+    const o = Object.assign({ W: 82, D: 70, FH: 19, floors: 5, cols: 5, cls: '' }, opts); o.pw = o.pw || o.W * 0.1; o.tw = o.tw || o.W * 0.26; o.lat = o.W * 0.055;
     let s = shadow(o);
     for (let f = 1; f <= o.floors; f++) s += `<g class="fl${o.hot === f ? ' hot' : ''}" data-f="${f}">${storey(o, f, (f - 1) * o.FH)}</g>`;
-    s += roof(o, o.floors * o.FH);
+    s += roof(o, o.floors * o.FH) + facade(o);
     if (o.hot < 0) s = top(-7, o.W + 7, -7, o.D + 7, -3, 'base hot') + s;
     return `<svg class="iso ${o.cls}" viewBox="${frame(o, o.floors * o.FH + 10, -8)}" aria-hidden="true">${s}</svg>`;
   }

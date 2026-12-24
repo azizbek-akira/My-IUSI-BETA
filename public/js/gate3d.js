@@ -333,7 +333,10 @@
       if (gl.isContextLost()) return;
       const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1024; c.height = 256;
       x.font = '800 76px Manrope, system-ui, sans-serif'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      ['XALQARO IJTIMOIY', 'INNOVATSIYALAR', 'UNIVERSITETI'].forEach((t, n) => x.fillText(t, 512, 44 + n * 84, 1000));
+      ['XALQARO IJTIMOIY', 'INNOVATSIYALAR', 'UNIVERSITETI'].forEach((t, n) => {      // harflar oralig‘i qo‘lda: eski WebView’larda letterSpacing yo‘q
+        const gap = 9, w = [...t].map((ch) => x.measureText(ch).width), all = w.reduce((a, b) => a + b, 0) + gap * (t.length - 1); let at = 512 - all / 2;
+        [...t].forEach((ch, i) => { x.fillText(ch, at + w[i] / 2, 44 + n * 84); at += w[i] + gap; });
+      });
       gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.activeTexture(gl.TEXTURE0);

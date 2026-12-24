@@ -56,7 +56,7 @@
   /* ---------- Holat ---------- */
   const st = {
     tab: 0, lang: q.get('lang') === 'ru' || q.get('lang') === 'uz' ? q.get('lang') : store.get('lang', 'uz'), avatar: +store.get('avatar', 0) || 0, fx: store.get('fx', 'auto'),
-    view: 0, off: 0, day: null, slot: null, floor: null, sheet: null, wasFloor: undefined, wasSlot: null, back: false, pick: false, room: null
+    view: 0, off: 0, day: null, slot: null, floor: null, sheet: null, wasFloor: undefined, wasSlot: null, back: false, pick: false, room: null, card: null, cross: false
   };
   if (!AV[st.avatar]) st.avatar = 0;
   let T = window.IUSI_T[st.lang];
@@ -66,6 +66,7 @@
     user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.900 7.500 5.500', x: 'M6 6l12 12M18 6L6 18', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
     check: 'M20 6L9 17l-5-5', turn: 'M20 11a8 8 0 0 0-14.500-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 4L20 15M20 20v-5h-5', out: 'M7 17L17 7M9 7h8v8', nfc: 'M6 16a8 8 0 0 1 0-8M9.500 14a4.500 4.500 0 0 1 0-4M14.500 10a4.500 4.500 0 0 1 0 4M18 8a8 8 0 0 1 0 8',
     pen: 'M4 20l1-4.500L15.500 5a2.100 2.100 0 0 1 3.500 3L8.500 18.900zM13.500 7l3.500 3.500',
+    link: 'M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1', cup: 'M7 3v7a2.500 2.500 0 0 0 5 0V3M9.500 3v18M17 21v-7M17 14c-2 0-2.500-2-2.500-5S15.500 3 17 3z',
     globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3.500 6 3.500 9s-.5 6-3.500 9c-3-3-3.500-6-3.500-9s.5-6 3.500-9'
   };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
@@ -86,7 +87,7 @@
   const nextDay = (n) => { for (let k = n + 1; k < n + 15; k++) if (lessons(k).length) return k; return null; };
   const para = (l) => T.para(l[0] + 1);
   const where = (r) => (!r ? T.noRoom : r === D.LIB ? T.lib.toLowerCase() : T.roomN(r));
-  const roomBig = (r) => (!r ? `<div class="big word">${T.noRoomShort}</div>` : r === D.LIB ? `<div class="big word">${T.lib}</div>` : `<div class="big num">${r}<small>${T.room}</small></div>`);
+  const roomBig = (r) => (!r ? `<div class="big word">${T.noRoomShort}</div>` : r === D.LIB ? `<div class="big word">${T.lib}</div>` : `<div class="big num">${T.roomH(r)}</div>`);
   const relDay = (n) => (n === now().n ? T.plan.today : n === now().n + 1 ? T.plan.tomorrow : T.days[dow(n)]);
   const pct = (f) => (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
 
@@ -113,18 +114,18 @@
   /* ---------- Karta ---------- */
   const initials = () => me.name.split(/\s+/).slice(0, 2).map((w) => (w[0] || '').toUpperCase()).join('') || 'T';
   const face = () => (st.avatar ? AV[st.avatar] : esc(initials()));
-  function idCard() {
+  function idCard(plain) {        // plain: kirishda avatar faqat ko‘rinadi, almashtirish Profil’da
     const mode = T.mode[isEve() ? 'eve' : 'day'], c = (me.course.match(/\d/) || [''])[0], course = c ? T.courseN(c) : me.course;
     return `<div class="idc${st.back ? ' back' : ''}" data-tilt><div class="idc-in">
       <i class="edge"></i><i class="edge"></i><i class="edge"></i>
       <div class="idc-face f"><div class="plate"></div>
         <div class="lay top"><img src="assets/iusi-logo-112.jpg" alt=""><span>IUSI</span><span class="chip">${T.student}</span></div>
-        <div class="lay mid"><button class="ava press" data-act="pick" aria-label="${T.card.avatar}">${face()}<span class="ava-sw">${ic('pen')}</span></button>
+        <div class="lay mid">${plain ? `<div class="ava" aria-hidden="true">${face()}</div>` : `<button class="ava press" data-act="pick" aria-label="${T.card.avatar}">${face()}<span class="ava-sw">${ic('pen')}</span></button>`}
           <div class="who"><b>${esc(me.name)}</b><span>${esc(known() ? major() : T.major)}</span><div class="chips"><span class="chip">${esc(course)}</span>${known() ? `<span class="chip">${esc(split(me.group)[0])}</span><span class="chip">${mode}</span>` : `<span class="chip">${T.pickG.none}</span>`}</div></div></div>
-        <div class="lay low"><span class="num">ID 2604-819, ${T.card.idSample}</span><button class="turn press" data-act="flip" aria-label="${T.card.flip}">${ic('turn')}</button></div>
+        <div class="lay low"><span>${T.card.idSample}</span><button class="turn press" data-act="flip" aria-label="${T.card.flip}">${ic('turn')}</button></div>
       </div>
       <div class="idc-face b"><div class="plate"></div>
-        <dl><div><dt>${T.card.group}</dt><dd>${esc(groupLine())}</dd></div><div><dt>${T.card.course}</dt><dd>${esc(course)}</dd></div><div><dt>${T.card.shift}</dt><dd>${known() ? mode : '—'}</dd></div><div><dt>${T.card.id}</dt><dd class="num">2604-819, ${T.card.idSample}</dd></div></dl>
+        <dl><div><dt>${T.card.group}</dt><dd>${esc(groupLine())}</dd></div><div><dt>${T.card.course}</dt><dd>${esc(course)}</dd></div><div><dt>${T.card.shift}</dt><dd>${known() ? mode : '—'}</dd></div><div><dt>${T.card.id}</dt><dd>${T.card.idSample}</dd></div></dl>
         <p>${T.card.demo}</p><button class="turn press" data-act="flip" aria-label="${T.card.flip}">${ic('turn')}</button>
       </div></div></div>`;
   }
@@ -165,51 +166,191 @@
       ${known() ? `<section class="sec"><div class="sec-h"><h2>${H.pulse}</h2><span>${sum}</span></div>${strip}</section>` : ''}
       <section class="sec" style="margin-top:14px" aria-label="${H.cards}"><div class="hs" id="hs">${cards.join('')}</div><div class="dots">${cards.map((_, i) => `<button data-act="dot" data-v="${i}" aria-label="${i + 1}"><i></i></button>`).join('')}</div></section>
       <section class="bento">
-        ${nl ? `<button class="wide press" data-act="goday" data-v="${nd}"><span><b>${nd === c.n + 1 ? H.tomorrow : H.after(T.days[dow(nd)])}</b><small>${H.afterN(nl.length, D.SLOTS[nl[0][0]][0], where(nl[0][2]))}</small></span>${ic('next')}</button>` : ''}
+        ${nl ? `<button class="wide press" data-act="goday" data-v="${nd}"><span><b>${nd === c.n + 1 ? H.tomorrow : H.after(T.days[dow(nd)])}</b><small>${known() && !s.now && !s.next ? H.afterD(T.days[dow(nd)], nl.length - 1, hhmm(to(nl[nl.length - 1]))) : H.afterN(nl.length, D.SLOTS[nl[0][0]][0], where(nl[0][2]))}</small></span>${ic('next')}</button>` : ''}
         <button class="tile press" data-act="tab" data-v="4"><i class="mini" aria-hidden="true"></i><b>${H.card}</b><small>${H.cardS}</small></button>
         <button class="tile press" data-act="site"><img class="site" src="assets/iusi-shield.png" alt=""><b>${H.site}</b><small>${H.siteS}</small></button>
       </section>${known() ? `<p class="note">${esc(T.sample(groupName(G().name)))}</p>` : ''}`;
   }
 
   /* ---------- 2. Jadval ---------- */
+  const TM = window.IUSI_TIME, CANTEEN = { no: '010', floor: -1, open: '09:00' };
   function planDay() {
-    const c = now(), mon = c.n - dow(c.n) + st.off * 7;
-    if (st.day === null) st.day = dow(c.n) > 4 ? 0 : dow(c.n);
+    const c = now();
+    if (st.day === null) { st.day = dow(c.n) > 4 ? 0 : dow(c.n); if (dow(c.n) > 4 && !st.off) st.off = 1; }   // dam olish kunida kelasi dushanba
+    const mon = c.n - dow(c.n) + st.off * 7;
     return { c, mon, n: mon + st.day };
   }
+  const dayTitle = (n) => (n === now().n || n === now().n + 1 ? relDay(n) + ', ' + T.days[dow(n)].toLowerCase() : T.days[dow(n)]) + ', ' + dm(n);
+  const ivs = (L) => L.map((l) => [from(l), to(l)]);
+  const weekRow = (mon, right) => {
+    const P = T.plan, a = dateOf(mon), b = dateOf(mon + 4), M = (x) => T.months[x.getUTCMonth()];
+    const range = a.getUTCMonth() === b.getUTCMonth() ? T.date(a.getUTCDate() + '–' + b.getUTCDate(), M(a)) : T.date(a.getUTCDate(), M(a).slice(0, 3)) + ' – ' + T.date(b.getUTCDate(), M(b).slice(0, 3));
+    return `<div class="wk"><div><button class="arrow" data-act="week" data-v="-1" aria-label="${P.prev}">${ic('prev')}</button><span>${range}</span><button class="arrow" data-act="week" data-v="1" aria-label="${P.nextW}">${ic('next')}</button></div>${right || ''}</div>`;
+  };
+  const toNow = (n) => { const c = now(); return n !== c.n && (st.off || dow(c.n) < 5) && !(dow(c.n) > 4 && st.off === 1 && !st.day) ? `<button class="btn sm" data-act="today">${dow(c.n) < 5 ? T.plan.today : T.plan.near}</button>` : ''; };
+  // Lineyka oynasi: kunduzgi 10:00–17:00, kechki 18:00–20:50
+  const span = () => (G().eve ? [1066, 1262] : [576, 1028]);
+  let deck = null;                                     // { n, list, pos }
+
   function plan() {
-    const P = T.plan, { c, mon, n } = planDay(), fri = mon + 4;
-    const a = dateOf(mon), b = dateOf(fri), range = a.getUTCMonth() === b.getUTCMonth() ? T.date(a.getUTCDate() + '–' + b.getUTCDate(), T.months[a.getUTCMonth()]) : T.date(a.getUTCDate(), T.months[a.getUTCMonth()].slice(0, 3)) + ' – ' + T.date(b.getUTCDate(), T.months[b.getUTCMonth()].slice(0, 3));
-    const head = `<header class="head"><div class="grow"><h1>${P.title}</h1><p>${esc(groupLine())}</p></div><div class="seg" role="group" aria-label="${P.view}">${P.views.map((v, i) => `<button data-act="view" data-v="${i}" aria-pressed="${st.view === i}">${v}</button>`).join('')}</div></header>
-      <div class="wk"><div><button class="arrow" data-act="week" data-v="-1" aria-label="${P.prev}">${ic('prev')}</button><span>${range}</span><button class="arrow" data-act="week" data-v="1" aria-label="${P.nextW}">${ic('next')}</button></div>${st.off ? `<button class="btn sm" style="width:auto" data-act="today">${P.thisWeek}</button>` : ''}</div>`;
-    const foot = `<p class="note">${esc(T.sample(groupName(G().name)))}</p>`;
+    const P = T.plan;
     if (!known()) return `<header class="head"><div class="grow"><h1>${P.title}</h1><p>${T.pickG.none}</p></div></header><div class="empty" style="margin-top:18px">${ISO.tower({ win: (f, i) => ((f * 3 + i * 7) % 11 === 0 ? 1 : 0) })}<h3>${T.pickG.t}</h3><p>${T.pickG.x}</p><button class="btn pri" style="margin-top:18px" data-act="edit">${T.pickG.b}</button></div>`;
+    if (st.cross) return cross();
+    const { c, mon, n } = planDay();
+    const head = `<header class="head"><div class="grow"><h1>${P.titles[st.view]}</h1><p>${esc(groupLine())}</p></div><div class="seg" role="group" aria-label="${P.view}">${P.views.map((v, i) => `<button data-act="view" data-v="${i}" aria-pressed="${st.view === i}">${v}</button>`).join('')}</div></header>
+      ${weekRow(mon, `<button class="btn sm link" data-act="cross">${ic('link')}${P.common}</button>`)}`;
+    const foot = `<p class="note">${esc(T.sample(groupName(G().name)))}</p>`;
     if (st.view) return head + weekGrid(mon, c) + foot;
 
-    const days = [0, 1, 2, 3, 4].map((d) => { const k = mon + d, L = lessons(k); return `<button data-act="day" data-v="${d}" class="${k === c.n ? 'today' : ''}" aria-pressed="${st.day === d}" aria-label="${T.days[d]}, ${dm(k)}, ${L.length ? P.count(L.length) : P.none}">${T.short[d]}<b class="num">${dateOf(k).getUTCDate()}</b><em>${'<i></i>'.repeat(L.length)}</em></button>`; }).join('');
     const L = lessons(n), today = n === c.n;
-    const title = (today || n === c.n + 1 ? relDay(n) + ', ' + T.days[dow(n)].toLowerCase() : T.days[dow(n)]) + ', ' + dm(n);
-    let rows = '';
-    const nextI = today ? L.findIndex((l) => from(l) > c.m) : -1, running = today && L.some((l) => from(l) <= c.m && c.m < to(l));
-    const tag = (r) => (!r ? `<div class="big word">${T.noRoomShort}</div>` : r === D.LIB ? `<div class="big word">${T.lib}</div>` : `<div class="big num">${r}<small>${T.room}</small></div>`);
-    L.forEach((l, i) => {
-      const gap = i ? from(l) - to(L[i - 1]) : 0, act = `data-act="lesson" data-v="${n}:${i}"`, time = D.SLOTS[l[0]];
-      if (i === nextI && !running) rows += `<div class="gap mark"><span><span class="clock num">${hhmm(c.m)}</span></span><span>${!i ? P.before : gap === 40 ? P.big.split(',')[0] : P.brk}</span></div>`;
-      else if (gap >= 30 && !(today && from(l) <= c.m)) rows += `<div class="gap"><span></span><span>${gap === 40 ? P.big : P.gap(gap)}</span></div>`;
-      const past = today && to(l) <= c.m, on = today && from(l) <= c.m && !past, lead = i === nextI && !running;
-      if (past) { rows += `<div class="t num" style="justify-content:center">${time[0]}</div><button class="les past press" ${act}><b>${esc(subjText(l))}</b><span>${P.done}</span></button>`; return; }
-      const f = (c.m - from(l)) / (to(l) - from(l));
-      rows += `<div class="t num"><b>${time[0]}</b><span>${time[1]}</span>${on ? `<span class="clock" style="--f:${f.toFixed(3)}">${hhmm(c.m)}</span>` : ''}</div>`;
-      const ty = typeText(l), sub = `<span>${para(l)}${ty ? ' · ' + esc(ty) : ''},</span> <span>${T.floor(D.floorOf(l[2])).toLowerCase()}</span>`;
-      if (on || lead) rows += `<button class="les now press" ${act}><span class="k"><span>${on ? P.now : P.nextC}</span><span>${on ? T.home.left(to(l) - c.m) : T.home.soon(from(l) - c.m)}</span></span><b class="n">${esc(subjText(l))}</b><span class="m">${sub}</span>${tag(l[2])}${on ? `<span class="bar"><i style="--p:${pct(f)}"></i></span>` : ''}</button>`;
-      else rows += `<button class="les press" ${act}><span><b class="n">${esc(subjText(l))}</b><br><span class="m">${sub}</span></span>${tag(l[2])}</button>`;
-    });
-    if (today && L.length && nextI < 0 && !running) rows += `<div class="gap mark"><span><span class="clock num">${hhmm(c.m)}</span></span><span>${P.after}</span></div>`;
+    const days = [0, 1, 2, 3, 4].map((d) => { const k = mon + d, l = lessons(k); return `<button data-act="day" data-v="${d}" class="${k === c.n ? 'today' : ''}" aria-pressed="${st.day === d}" aria-label="${T.days[d]}, ${dm(k)}, ${l.length ? P.count(l.length) : P.none}">${T.short[d]}<b class="num">${dateOf(k).getUTCDate()}</b><em>${'<i></i>'.repeat(l.length)}</em></button>`; }).join('');
+    const top = `${head}<div class="days slim">${days}</div><div class="dh line"><div><h2>${dayTitle(n)}</h2><p>${L.length ? P.range(L.length, D.SLOTS[L[0][0]][0], D.SLOTS[L[L.length - 1][0]][1]) : P.none}</p></div>${toNow(n)}</div>`;
     if (!L.length) {
+      deck = null;
       const nd = nextDay(n), hol = holiday(n), nl = nd && lessons(nd)[0];
-      rows = `<div class="empty">${ISO.tower({ win: (f, i) => ((f * 3 + i * 7) % 11 === 0 ? 1 : 0) })}<h3>${hol ? P.holT : today ? P.emptyT : P.emptyD(T.days[dow(n)])}</h3><p>${hol ? P.holX : P.emptyX}</p>${nl ? `<button class="nx press" data-act="goday" data-v="${nd}"><span><small>${P.nextC}</small><b>${T.days[dow(nd)]}, ${D.SLOTS[nl[0]][0]}</b></span>${roomBig(nl[2])}</button>` : ''}</div>`;
+      return `${top}<div class="empty" id="swipe">${ISO.tower({ win: (f, i) => ((f * 3 + i * 7) % 11 === 0 ? 1 : 0) })}<h3>${hol ? P.holT : today ? P.emptyT : P.emptyD(T.days[dow(n)])}</h3><p>${hol ? P.holX : P.emptyX}</p>${nl ? `<button class="nx press" data-act="goday" data-v="${nd}"><span><small>${P.nextC}</small><b>${T.days[dow(nd)]}, ${D.SLOTS[nl[0]][0]}</b></span>${roomBig(nl[2])}</button>` : ''}</div>${foot}`;
     }
-    return `${head}<div class="days">${days}</div><div class="dh"><div><h2>${title}</h2><p>${L.length ? P.range(L.length, D.SLOTS[L[0][0]][0], D.SLOTS[L[L.length - 1][0]][1]) : P.none}</p></div>${!today && !st.off && dow(c.n) < 5 ? `<button class="btn sm" data-act="today">${P.today}</button>` : ''}</div><div class="tl" id="swipe">${rows}</div>${foot}`;
+    const list = TM.items(ivs(L)), auto = today ? TM.current(list, c.m) : 0;
+    if (!deck || deck.n !== n || deck.list.length !== list.length) st.card = null;
+    const pos = st.card === null ? auto : st.card;
+    deck = { n, list, pos };
+    return `${top}${ruler(list, L, today ? c.m : null, pos)}
+      <div class="stk" id="swipe" role="group" aria-label="${P.stack}">${list.map((x, i) => card(x, i, L, n, today ? c.m : null, auto)).join('')}<div class="pips" aria-hidden="true">${list.map(() => '<i></i>').join('')}</div></div>${foot}`;
+  }
+
+  /* Vaqt lineykasi: shkala, darslar, bo‘sh vaqt va hozirgi vaqt ignasi */
+  function ruler(list, L, m, pos) {
+    const [A, B] = span(), at = (t) => ((Math.max(A, Math.min(B, t)) - A) / (B - A) * 100).toFixed(2) + '%';
+    let tk = ''; for (let t = Math.ceil(A / 10) * 10; t <= B; t += 10) tk += `<i class="${t % 60 ? t % 30 ? '' : 'h' : 'f'}" style="left:${at(t)}"></i>`;
+    const seg = list.map((x, i) => { const b = x.b === null ? B : x.b; return x.a >= B ? '' : `<b class="${x.k === 'l' ? '' : 'g'}" data-i="${i}" style="left:${at(x.a)};width:calc(${at(b)} - ${at(x.a)} - 2px)"></b>`; }).join('');
+    const marks = [...L.map(from), to(L[L.length - 1])].map((t) => `<span class="num" style="left:${at(t)}">${hhmm(t)}</span>`).join('');
+    const pin = m !== null && m >= A && m <= B ? `<s style="left:${at(m)}"><em class="num">${hhmm(m)}</em></s>` : '';
+    return `<div class="rul${pin ? '' : ' nopin'}" id="rul" tabindex="0" role="slider" aria-label="${T.plan.ruler}" aria-valuemin="1" aria-valuemax="${list.length}" aria-valuenow="${pos + 1}"><div class="tk">${tk}</div><div class="sg">${seg}</div>${marks}${pin}</div>`;
+  }
+
+  /* Stekdagi bitta karta: old ko‘rinishi (.full) va orqada turgandagi qatori (.peek) */
+  function card(x, i, L, n, m, auto) {
+    const P = T.plan, l = L[x.i], past = m !== null && x.b !== null && x.b <= m, on = m !== null && x.a <= m && (x.b === null || m < x.b);
+    const peek = (t, name, r) => `<button class="peek" data-act="card" data-v="${i}"><b class="num">${t}</b><span>${name}</span>${r ? `<em class="num">${r}</em>` : ''}</button>`;
+    if (x.k === 'l') {
+      const f = (m - x.a) / (x.b - x.a), ty = typeText(l), nm = subjText(l), r = !l[2] ? '' : l[2] === D.LIB ? T.lib : T.roomN(l[2]);
+      const lab = past ? P.done : on ? P.now : m !== null && i === auto ? P.nextC : para(l);
+      const foot = on ? `<span class="bar"><i style="--p:${pct(f)}"></i></span><span class="ft num"><span>${Math.floor(f * 100)}%</span><span>${T.home.left(x.b - m)}</span></span>`
+        : `<span class="ft"><span>${lab === para(l) ? esc(ty) : para(l) + (ty ? ', ' + esc(ty).toLowerCase() : '')}</span><span>${m !== null && i === auto ? T.home.soon(x.a - m) : ''}</span></span>`;
+      return `<article class="cd${past ? ' past' : ''}${on || (m !== null && i === auto) ? ' hot' : ''}"><button class="full" data-act="lesson" data-v="${n}:${x.i}"><span class="k"><span>${lab}, ${T.floor(D.floorOf(l[2])).toLowerCase()}</span>${r ? `<span class="rm-chip num">${r}</span>` : ''}</span><b class="n${nm.length > 40 ? ' lg' : ''}">${esc(nm)}</b><span class="tm num">${D.SLOTS[l[0]].join('–')}</span>${foot}</button>${peek(hhmm(x.a), esc(nm), l[2] === D.LIB ? T.lib : l[2])}<i class="shade"></i></article>`;
+    }
+    const end = x.k === 'e', len = end ? 0 : x.b - x.a, q = (act, icon, t, v) => `<button class="press" data-act="${act}"${v ? ` data-v="${v}"` : ''}>${ic(icon)}${t}</button>`;
+    const evening = x.a >= 1200, nx = end ? nextDay(n) : null, nl = end ? nx && lessons(nx)[0] : l;
+    const chips = [(end || len >= 60) && m !== null ? q('tab', 'time', T.tabs[3], '3') : '', !past && !(end && evening) ? q('free', 'door', P.freeRoom, n + ':' + x.a + ':' + (end ? x.a + 80 : x.b)) : '', !end ? q('canteen', 'cup', P.canteen) : ''].join('');
+    const t1 = end ? (on ? P.after : P.endAt(hhmm(x.a))) : P.freeFor(len), t2 = end ? (evening ? P.rest : P.what) : `<span class="num">${hhmm(x.a)}–${hhmm(x.b)}</span>, ${len === 40 ? P.bigS : P.gapS}`;
+    const then = nl ? `<p class="then"><span>${end ? T.days[dow(nx)] : P.then}, <span class="num">${D.SLOTS[nl[0]][0]}</span></span><b>${esc(subjText(nl))}</b></p>` : '';
+    return `<article class="cd free${past ? ' past' : ''}"><div class="full"><span class="k"><span>${past ? P.done : on ? P.now : P.free}</span>${on && !end ? `<span class="num">${T.home.left(x.b - m)}</span>` : ''}</span><b class="n">${t1}</b><span class="tm">${t2}</span>${chips ? `<div class="qs">${chips}</div>` : ''}${then}</div>${peek(hhmm(x.a), end ? P.endS : P.freeFor(len))}<i class="shade"></i></article>`;
+  }
+
+  /* Stek harakati. Faqat transform va opacity, sahifa qayta chizilmaydi. */
+  const CH = 200, UP = 48, STRIP = [0, 50, 96, 108];
+  const lite = () => !want3D();
+  const lerp = (a, x) => { const i = Math.min(a.length - 1, Math.floor(x)), j = Math.min(a.length - 1, i + 1); return a[i] + (a[j] - a[i]) * (x - i); };
+  function place(pos, still) {
+    const s = $('.stk'); if (!s || !deck) return;
+    s.classList.toggle('still', !!still); s.classList.toggle('lite', lite());
+    const flat = lite(), top = UP * Math.max(0, Math.min(1, pos)), k = Math.round(pos);
+    $$('.cd', s).forEach((e, i) => {
+      const p = i - pos, a = Math.abs(p), sc = flat ? 1 : 1 - Math.min(3, a) * 0.055;
+      const y = p >= 0 ? top + lerp(STRIP, Math.min(3, p)) + CH * (1 - sc) : top - UP * Math.min(1, a);
+      e.style.transform = `translate3d(0,${y.toFixed(1)}px,0) scale(${sc.toFixed(4)})`;
+      e.style.zIndex = 20 - Math.round(a * 2);
+      e.style.opacity = p < -1 ? Math.max(0, 2 + p) : p > 3 ? 0 : 1;
+      e.style.setProperty('--f', Math.max(0, 1 - a * 2).toFixed(2)); e.style.setProperty('--k', Math.max(0, Math.min(1, a * 2 - 1)).toFixed(2)); e.style.setProperty('--s', (Math.min(3, a) * 0.17).toFixed(2));
+      e.classList.toggle('up', p < 0); e.classList.toggle('front', i === k);
+      const f = $('.full', e), pk = $('.peek', e), near = i !== k && p > -1.5 && p < 2.5;
+      f.inert = i !== k; pk.inert = !near; pk.tabIndex = near ? 0 : -1;
+    });
+    $$('.pips i', s).forEach((e, i) => e.classList.toggle('on', i === k));
+    $$('#rul .sg b').forEach((e) => e.classList.toggle('on', +e.dataset.i === k));
+    const r = $('#rul'); if (r) { const x = deck.list[k]; r.setAttribute('aria-valuenow', k + 1); r.setAttribute('aria-valuetext', hhmm(x.a) + ', ' + ($$('.cd', s)[k].querySelector('.n').textContent)); }
+  }
+  function mountStack() {
+    const s = $('.stk'); if (!s || !deck) return;
+    const n = deck.list.length; let h = 0;
+    for (let i = 0; i < n; i++) h = Math.max(h, (i ? UP : 0) + CH + lerp(STRIP, Math.min(3, n - 1 - i)));
+    s.style.height = h + 'px'; place(deck.pos, true); void s.offsetWidth; s.classList.remove('still');
+    let t = null;
+    s.addEventListener('touchstart', (e) => { t = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, on: 0, at: e.timeStamp } : null; }, { passive: true });
+    s.addEventListener('touchmove', (e) => {
+      if (!t || t.on < 0) return;
+      const dx = e.touches[0].clientX - t.x, dy = e.touches[0].clientY - t.y;
+      if (!t.on) {
+        if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+        const to = deck.pos + (dy < 0 ? 1 : -1);
+        // Karta dock ostida yoki tepada qolgan bo‘lsa, avval sahifa suriladi
+        const cr = $('.cd.front', s).getBoundingClientRect(), hid = dy < 0 ? cr.bottom > $('#dock').getBoundingClientRect().top && pane.scrollTop < pane.scrollHeight - pane.clientHeight - 2 : cr.top < pane.getBoundingClientRect().top && pane.scrollTop > 0;
+        t.on = !hid && Math.abs(dy) > Math.abs(dx) && to >= 0 && to < n && e.cancelable ? 1 : -1;     // chetki kartada sahifa odatdagidek suriladi
+        if (t.on < 0) return;
+      }
+      if (e.cancelable) e.preventDefault();
+      t.dy = dy; if (!lite()) { drag = true; place(Math.max(0, Math.min(n - 1, deck.pos + Math.max(-1, Math.min(1, -dy / 150)))), true); }
+    }, { passive: false });
+    const up = (e) => { if (!t) return; const g = t; t = null; drag = false; if (g.on !== 1) return; const v = (g.dy || 0) / Math.max(1, e.timeStamp - g.at), go = e.type !== 'touchcancel' && (Math.abs(g.dy) > 55 || Math.abs(v) > 0.4); void s.offsetWidth; pickCard(deck.pos + (go ? (g.dy < 0 ? 1 : -1) : 0)); };
+    s.addEventListener('touchend', up); s.addEventListener('touchcancel', up);
+    const r = $('#rul'), hit = (e) => {
+      const b = r.getBoundingClientRect(), [A, B] = span(), m = A + (e.clientX - b.left) / b.width * (B - A);
+      const d = deck.list.map((x) => (m < x.a ? x.a - m : x.b !== null && m > x.b ? m - x.b : 0)); pickCard(d.indexOf(Math.min(...d)));
+    };
+    r.addEventListener('pointerdown', (e) => { try { r.setPointerCapture(e.pointerId); } catch (_) {} hit(e); });
+    r.addEventListener('pointermove', (e) => { if (e.buttons) hit(e); });
+  }
+  let drag = false;
+  function pickCard(i) {
+    if (!deck) return; i = Math.max(0, Math.min(deck.list.length - 1, i));
+    if (i !== deck.pos) { haptic(); deck.pos = st.card = i; }
+    place(i);
+  }
+
+  /* Bo‘sh xona: oraliq ichida band emas, keyingi parada ham bo‘shi oldinda, xonalarga yaqini oldinda */
+  function freeRooms(d, a, b, near) {
+    const S = D.SLOTS.map((s, i) => [mins(s[0]), mins(s[1]), i]), over = S.filter((s) => s[0] < b && s[1] > a), next = S.find((s) => s[0] >= b);
+    const till = (no) => { const k = S.find((s) => s[0] >= a && busy(d, s[2], no)); return k ? k[0] : null; };
+    const far = (r) => (near || []).reduce((n, x) => n + (x && x !== D.LIB ? Math.abs(r.floor - D.floorOf(x)) * 100 + Math.abs((r.no % 100) - (x % 100)) : 0), 0);
+    return D.ROOMS.filter((r) => r.type < 2 && !over.some((s) => busy(d, s[2], r.no))).map((r) => ({ r, till: till(r.no), stay: !next || !busy(d, next[2], r.no) })).sort((x, y) => y.stay - x.stay || far(x.r) - far(y.r));
+  }
+  const nearOf = (L, a, b) => { const x = L.find((l) => from(l) >= b) || [...L].reverse().find((l) => to(l) <= a); return x && x[2]; };
+
+  /* ---------- 2b. Guruhlar kesishmasi ---------- */
+  const peers = () => D.GROUP_LIST.filter((g) => D.GROUPS[g].eve === G().eve && g !== G().name);
+  const peer = () => { const p = store.get('peer', ''); return peers().includes(p) ? D.GROUPS[p] : null; };
+  const lessonsFor = (g, n) => (dow(n) > 4 || holiday(n) ? [] : g.week[dow(n)]);
+  function cross() {
+    const X = T.cross, { mon, n } = planDay(), A = G(), B = peer(), pill = (g, you) => { const [no, mj] = split(g.name); return `<b class="num">${no}${you ? ` <span>${X.you}</span>` : ''}</b><small>${esc(mj)}</small>`; };
+    const head = `<header class="head back"><button class="arrow" data-act="uncross" aria-label="${X.back}">${ic('prev')}</button><div class="grow"><h1>${X.title}</h1><p>${dayTitle(n)}</p></div></header>
+      <div class="pair"><div class="pl a">${pill(A, 1)}</div>${ic('link')}<button class="pl b press" data-act="peers"${B ? ` aria-label="${esc(groupName(B.name))}, ${X.change}"` : ''}>${B ? pill(B) : `<b>${X.pick}</b><small>${X.pickS}</small>`}</button></div>`;
+    if (!B) return `${head}<div class="empty" style="margin-top:16px"><h3>${X.noneT}</h3><p>${X.noneX}</p><button class="btn pri" data-act="peers">${X.pick}</button></div>`;
+    const at = (k) => TM.common(ivs(lessonsFor(A, k)), ivs(lessonsFor(B, k)));
+    const days = [0, 1, 2, 3, 4].map((d) => { const k = mon + d, c = at(k), b = c.best; return `<button data-act="day" data-v="${d}" class="${k === now().n ? 'today' : ''}" aria-pressed="${st.day === d}" aria-label="${T.days[d]}, ${dm(k)}${b ? ', ' + X.bridge + ' ' + T.dur(b[1] - b[0]) : ''}">${T.short[d]}<b class="num">${dateOf(k).getUTCDate()}</b><em class="num">${b ? X.short(b[1] - b[0]) : ''}</em></button>`; }).join('');
+    const La = lessonsFor(A, n), Lb = lessonsFor(B, n), c = at(n), na = split(A.name)[0], nb = split(B.name)[0], twin = na === nb, eve = A.eve;
+    const top = `${head}${weekRow(mon, toNow(n))}<div class="days slim cm">${days}</div>`;
+    if (!La.length && !Lb.length) return `${top}<div class="empty" id="swipe" style="margin-top:16px"><h3>${holiday(n) ? T.plan.holT : X.bothOffT}</h3><p>${holiday(n) ? T.plan.holX : X.bothOffX}</p></div>`;
+
+    // Kesim: 1 daqiqa = 1.15px
+    const all = [...La, ...Lb], t0 = eve ? 1050 : 600, t1 = Math.max(...all.map(to)), px = (t) => ((t - t0) * 1.15).toFixed(1), tail = c.after && !eve ? 66 : 0;
+    const used = [...new Set(all.map((l) => l[0]))].sort((a, b) => a - b), row = (a, b) => `top:${px(a)}px;height:${((b - a) * 1.15).toFixed(1)}px`;
+    const lane = (L, cls, who) => `<div class="lane ${cls}" role="list" aria-label="${esc(who)}">${!L.length ? `<div class="vo" style="${row(mins(D.SLOTS[used[0]][0]), t1)}">${T.plan.none}</div>` : used.map((s) => { const l = L.find((x) => x[0] === s), r = row(mins(D.SLOTS[s][0]), mins(D.SLOTS[s][1])); return l ? `<div class="bl" role="listitem" style="${r}"><span>${esc(subjText(l))}</span><b class="num">${!l[2] ? '' : l[2] === D.LIB ? T.lib : T.roomN(l[2])}</b></div>` : `<div class="vo" role="listitem" style="${r}">${X.free}</div>`; }).join('')}</div>`;
+    const hrs = used.map((s) => `<span class="num" style="top:${px(mins(D.SLOTS[s][0]))}px">${D.SLOTS[s][0]}</span>`).join('') + (c.after ? `<span class="num" style="top:${px(t1)}px">${hhmm(t1)}</span>` : '');
+    const br = c.inner.map(([a, b]) => `<div class="brg${b - a > 60 ? ' tall' : ''}" style="top:${(+px(a) + 3).toFixed(1)}px;height:${((b - a) * 1.15 - 6).toFixed(1)}px"><b>${X.bridge}</b><span class="num">${T.dur(b - a)}, ${hhmm(a)}–${hhmm(b)}</span></div>`).join('')
+      + (c.after ? eve ? `<div class="brg soft" style="${row(1050, 1076)}"><b>${X.before('18:00')}</b></div>` : `<div class="brg soft" style="top:${(+px(t1) + 8).toFixed(1)}px;height:${tail - 8}px"><b>${X.afterT(hhmm(t1))}</b><span>${X.afterX}</span></div>` : '');
+    const one = c.offA || c.offB ? `<p class="info">${c.offA ? X.offMe(twin ? groupName(B.name) : nb, hhmm(t1)) : X.offHim(twin ? groupName(B.name) : nb, hhmm(t1))}</p>` : !c.inner.length ? `<p class="info">${eve ? X.noneEve : X.noneIn}</p>` : '';
+    let meet = '';
+    // Bugun o‘tib ketgan vaqt taklif qilinmaydi
+    const t = now(), m = n === t.n ? t.m : n < t.n ? 1440 : 0, inn = c.best && c.best[1] > m ? c.best : null, start = Math.max(c.after || 0, m);
+    if (c.after && (inn || (eve ? m < 1080 : start < 1200))) {
+      const w = inn || (eve ? [1000, 1080] : [start, start + 80]), R = freeRooms(dow(n), w[0], w[1], [nearOf(La, w[0], w[1]), nearOf(Lb, w[0], w[1])])[0];
+      meet = `<div class="meet"><span>${X.meet}<small class="num">${inn ? hhmm(w[0]) + '–' + hhmm(w[1]) : eve ? X.before('18:00') : X.from(hhmm(w[0]))}</small></span>${R ? `<button class="press num" data-act="free" data-v="${n}:${w[0]}:${w[1]}:1">${T.roomN(R.r.no)}</button>` : ''}${inn ? `<button class="press" data-act="canteen">${T.plan.canteen}</button>` : ''}</div>`;
+    }
+    return `${top}${one}<div class="cut" id="swipe" style="height:${(+px(t1) + tail).toFixed(0)}px"><div class="hr">${hrs}</div>${lane(La, 'a', groupName(A.name))}${lane(Lb, 'b', groupName(B.name))}${br}</div>${meet}<p class="note">${X.note}</p>`;
+  }
+  function peerRows(s) {
+    const k = normGroup(s), cur = peer(), L = peers().filter((g) => !k || normGroup(g + ' ' + groupName(g)).includes(k));
+    return L.length ? L.map((g) => { const [no, mj] = split(g); return `<button data-act="peer" data-v="${esc(g)}" aria-pressed="${!!cur && cur.name === g}"><b class="num">${no}</b><span>${esc(mj)}</span></button>`; }).join('') : `<p class="info">${T.cross.miss}</p>`;
   }
   function weekGrid(mon, c) {
     const P = T.plan, D5 = [0, 1, 2, 3, 4];
@@ -317,6 +458,12 @@
       const l = lessons(s.n)[s.i], f = D.floorOf(l[2]), ty = typeText(l);
       return `${head(esc(subjText(l)), T.days[dow(s.n)] + ', ' + dm(s.n) + ', ' + para(l) + (ty ? ' · ' + esc(ty) : ''))}<div class="where"><div>${roomBig(l[2])}<p><b class="num">${D.SLOTS[l[0]].join('–')}</b><br>${T.floor(f)}</p></div>${f ? ISO.tower({ hot: f }) : ISO.tower({})}</div><p class="note" style="margin:0">${esc(T.sample(groupName(G().name)))}</p>`;
     }
+    if (s.type === 'canteen') return `${head(T.canteen.t, T.canteen.s)}<div class="where"><div><div class="big num">${T.roomH(CANTEEN.no)}</div><p><b>${T.canteen.open(CANTEEN.open)}</b><br>${T.canteen.floor(CANTEEN.floor)}</p></div>${ISO.tower({ hot: CANTEEN.floor })}</div>`;
+    if (s.type === 'peers') return `${head(T.cross.pick, T.cross.pool(peers().length, G().eve))}<div class="fld"><label for="iPeer">${T.cross.find}</label><input id="iPeer" type="search" maxlength="40" autocomplete="off" enterkeyhint="search"></div><div class="prs" id="prs">${peerRows('')}</div>`;
+    if (s.type === 'free') {
+      const B = s.meet && peer(), L = freeRooms(dow(s.n), s.a, s.b, [nearOf(lessons(s.n), s.a, s.b), B && nearOf(lessonsFor(B, s.n), s.a, s.b)]).slice(0, 5), P = T.plan;
+      return `${head(s.meet ? T.cross.meetT : P.freeT, T.days[dow(s.n)] + ', ' + dm(s.n) + ', <span class="num">' + P.fromT(hhmm(s.a)) + '</span>')}<div class="frs">${L.map((x) => `<div><b class="num">${x.r.no}</b><span><b>${x.till === null ? T.rooms.untilEnd : T.rooms.until(hhmm(x.till))}</b>${T.floor(x.r.floor)}, ${T.rooms.types[x.r.type].toLowerCase()}</span></div>`).join('')}</div><p class="note" style="margin:0">${s.meet ? T.cross.meetX : P.freeX}</p>${s.n === now().n ? `<button class="btn pri" data-act="torooms">${T.home.freeB}</button>` : ''}`;
+    }
     const X = T.rooms, r = D.ROOMS.find((x) => x.no === s.no), R = roomDay(), cur = st.tab === 2 && st.slot !== null && !(R.live && st.slot < R.cur) ? st.slot : R.cur, ok = !busy(R.d, cur, r.no), u = until(R.d, cur, r.no);
     const name = D.SPECIAL[r.no] ? D.SPECIAL[r.no][st.lang === 'uz' ? 0 : 1] : X.types[r.type];
     return `${head(name, T.days[R.d] + ', ' + dm(R.n))}<div class="where"><div><div class="big num">${r.no}</div><p><b>${ok ? (u === END ? X.untilEnd : X.until(D.SLOTS[u][0])) : X.busy}</b><br>${T.floor(r.floor)}</p></div>${ISO.tower({ hot: r.floor })}</div>
@@ -339,6 +486,7 @@
     if (a && a.act && !o.swap) { const b = $$(`[data-act="${a.act}"]`, pane).find((e) => e.dataset.v === a.v); if (b) b.focus({ preventScroll: true }); }
     if (o.swap) { void pane.offsetWidth; pane.classList.add('swap'); pane.scrollTop = 0; } else pane.scrollTop = y;
     const h2 = $('#hs'); if (h2) { h2.style.scrollSnapType = 'none'; h2.scrollLeft = o.swap ? 0 : x; h2.style.scrollSnapType = ''; depth(); h2.addEventListener('scroll', depth, { passive: true }); }
+    mountStack();
     const s2 = $('#slots'); if (s2) { const on = $('[aria-pressed=true]', s2); s2.scrollLeft = sx !== null ? sx : on ? on.offsetLeft - 18 : 0; }
     dock(); sync();
   }
@@ -359,10 +507,10 @@
   let screen = '';
   function show(id) { screen = id; const b = $('#boot'); if (b) b.remove(); $$('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('#dockWrap').classList.toggle('on', id === 'main'); sync(); }
   function sync() { tgDo((t) => { if (st.sheet || (screen === 'main' && st.tab)) t.BackButton.show(); else t.BackButton.hide(); }); }
-  tgDo((t) => t.BackButton.onClick(() => (st.sheet ? closeSheet() : go(0))));
+  tgDo((t) => t.BackButton.onClick(() => (st.sheet ? closeSheet() : st.tab === 1 && st.cross ? ACT.uncross() : go(0))));
   let tt = 0;
   function toast(m) { const e = $('#toast'); e.firstElementChild.textContent = m; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2200); }
-  function go(i) { if (i === st.tab && screen === 'main') { pane.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; } st.tab = i; st.pick = st.back = false; if (i === 1) { st.off = 0; st.day = null; st.view = 0; } if (i === 2) { st.slot = st.floor = st.wasSlot = null; st.wasFloor = undefined; st.room = null; } haptic(); render({ swap: true }); }
+  function go(i) { if (i === 1 && st.tab === 1 && st.cross) { ACT.uncross(); return; } if (i === st.tab && screen === 'main') { pane.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; } st.tab = i; st.pick = st.back = false; if (i === 1) { st.off = 0; st.day = null; st.view = 0; st.card = null; st.cross = false; } if (i === 2) { st.slot = st.floor = st.wasSlot = null; st.wasFloor = undefined; st.room = null; } haptic(); render({ swap: true }); }
 
   /* ---------- Kirish sahnasi ---------- */
   const gate = $('#gate');
@@ -397,7 +545,7 @@
   function drawGate() {
     const X = T.gate;
     $('#gateTop').innerHTML = `<div><h1>${X.title}</h1><p>${X.sub}</p></div><div class="seg" role="group" aria-label="${T.me.lang}">${langSeg()}</div>`;
-    $('#gateCard').innerHTML = idCard(); $('#gatePick').innerHTML = picker();
+    $('#gateCard').innerHTML = idCard(true); $('#gatePick').innerHTML = '';
     $('#gateAct').innerHTML = `<button class="btn pri" data-act="enter">${X.go}</button><button class="link" data-act="edit">${X.edit}</button>`;
     $('#skip').textContent = X.skip; $('#hello').innerHTML = `<img src="assets/iusi-shield.png" alt=""><b>${X.hi}</b><span class="dim">${esc(me.name)}</span>`;
     placeScene();
@@ -475,9 +623,13 @@
       if (st.tab === 2 && screen === 'main') { st.room = v; const f = D.floorOf(v); if (!$(`.rl [data-v="${v}"]`)) { st.floor = f; render(); } $$('.rm, .rl button').forEach((e) => e.classList.toggle('sel', e.dataset.v === v)); }
       openSheet({ type: 'room', no: v });
     },
-    view: (v) => { st.view = +v; haptic(); render(); }, day: (v) => { st.day = +v; haptic(); render(); },
-    week: (v) => { st.off = Math.max(-8, Math.min(20, st.off + +v)); haptic(); render(); }, today: () => { st.off = 0; st.day = null; haptic(); render(); },
-    goday: (v) => { const c = now(), n = +v; st.tab = 1; st.view = 0; st.off = Math.round((n - dow(n) - (c.n - dow(c.n))) / 7); st.day = dow(n); haptic(); render({ swap: true }); },
+    view: (v) => { st.view = +v; haptic(); render(); }, day: (v) => { st.day = +v; st.card = null; haptic(); render(); },
+    week: (v) => { st.off = Math.max(-8, Math.min(20, st.off + +v)); st.card = null; haptic(); render(); }, today: () => { st.off = 0; st.day = null; st.card = null; haptic(); render(); },
+    goday: (v) => { const c = now(), n = +v; st.tab = 1; st.view = 0; st.card = null; st.cross = false; st.off = Math.round((n - dow(n) - (c.n - dow(c.n))) / 7); st.day = dow(n); haptic(); render({ swap: true }); },
+    card: (v) => { pickCard(+v); const f = $('.cd.front .full'); if (f && f.matches('button')) f.focus({ preventScroll: true }); },
+    cross: () => { st.cross = true; haptic(); render({ swap: true }); if (!peer()) openSheet({ type: 'peers' }); }, uncross: () => { st.cross = false; st.view = 0; haptic(); render({ swap: true }); },
+    peers: () => openSheet({ type: 'peers' }), peer: (v) => { store.set('peer', v); closeSheet(); haptic('medium'); render(); },
+    canteen: () => openSheet({ type: 'canteen' }), free: (v) => { const [n, a, b, meet] = v.split(':').map(Number); openSheet({ type: 'free', n, a, b, meet }); }, torooms: () => { closeSheet(); go(2); },
     slot: (v) => { st.slot = +v; st.floor = null; haptic(); render(); }, floor: (v) => { st.floor = +v; haptic(); render(); },
     len: (v) => { F.mins = +v; fSave(); haptic(); render(); },
     fstart: () => { Object.assign(F, { state: 'run', kind: 'focus', end: Date.now() + F.mins * 6e4 }); fSave(); haptic('medium'); render(); },
@@ -497,8 +649,10 @@
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled && !(entering && b.dataset.act !== 'skip')) ACT[b.dataset.act](b.dataset.v, b); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeSheet();
+    const dl = e.target.id === 'rul' && { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (dl) { e.preventDefault(); pickCard(deck.pos + dl); }
     if (e.key === 'Tab' && st.sheet) { const f = $$('button, input, select', $('#sheet')), a = document.activeElement; if (e.shiftKey ? a === f[0] : a === f[f.length - 1]) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
   });
+  document.addEventListener('input', (e) => { if (e.target.id === 'iPeer') $('#prs').innerHTML = peerRows(e.target.value); });
   $('#daily').addEventListener('click', leaveDaily);
   // Jadvalda kunlarni surib almashtirish
   let sw = null;
@@ -506,7 +660,7 @@
   pane.addEventListener('touchend', (e) => {
     if (!sw) return; const dx = e.changedTouches[0].clientX - sw[0], dy = e.changedTouches[0].clientY - sw[1]; sw = null;
     if (Math.abs(dx) < 60 || Math.abs(dy) > 40) return;
-    let d = st.day + (dx < 0 ? 1 : -1); if (d > 4) { d = 0; st.off++; } if (d < 0) { d = 4; st.off--; } st.day = d; haptic(); render();
+    let d = st.day + (dx < 0 ? 1 : -1); if (d > 4) { d = 0; st.off++; } if (d < 0) { d = 4; st.off--; } st.day = d; st.card = null; haptic(); render();
   });
   addEventListener('resize', placeScene);
 
@@ -516,7 +670,7 @@
     if (F.state === 'run' && fLeft() <= 0) { fFinish(); if (screen === 'main') render(); return; }
     if (screen !== 'main') return;
     if (st.tab === 3 && F.state === 'run') { const t = $('#ftime'); if (t) t.textContent = fmt(fLeft()); if (fDone() !== lastDone) { lastDone = fDone(); $('#fiso').innerHTML = focusIso(); $('#fiso').style.setProperty('--g', glow()); $('#fsub').textContent = focusSub(); } }
-    if (now().m !== lastM) { lastM = now().m; if (st.tab < 3 && !st.sheet) render(); }
+    if (now().m !== lastM) { lastM = now().m; if (st.tab < 3 && !st.sheet && !drag) render(); }
   }, 1000);
 
   document.documentElement.lang = st.lang;
